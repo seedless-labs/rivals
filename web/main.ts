@@ -49,99 +49,185 @@ const hms = (s: number) => {
   return (d ? `${d}d ` : "") + `${pad(h)}:${pad(m)}:${pad(r)}`;
 };
 
-function team(entry: unknown) {
-  return reg?.managers.find((m) => m.entry === entry)?.team ?? `#${String(entry)}`;
+type Market = Registry["markets"][number];
+const mgr = (entry: unknown) => reg?.managers.find((m) => m.entry === entry);
+function team(entry: unknown) { return mgr(entry)?.team ?? `#${String(entry)}`; }
+
+const KIND: Record<string, string> = { gw_top: "top of league", h2h: "head to head", captain10: "captain 10+", season_above: "season race" };
+const entriesOf = (spec: Market["spec"]) => { const s = spec as Record<string, unknown>; return [s.entry, s.a, s.b].filter((x) => x !== undefined) as number[]; };
+
+function hue(entry: number) { let h = 2166136261; for (const c of String(entry)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h) % 360; }
+function initials(name: string) { const w = name.trim().split(/\s+/).filter(Boolean); return ((w[0]?.[0] ?? "?") + (w[1]?.[0] ?? w[0]?.[1] ?? "")).toUpperCase(); }
+function badge(entry: number) { return el("span", { class: "badge", style: `background:hsl(${hue(entry)} 55% 40%)`, "aria-hidden": "true" }, initials(team(entry))); }
+function side(entry: number, right = false) {
+  return el("div", { class: right ? "side r" : "side" }, badge(entry), el("div", { class: "tname" }, team(entry), el("small", {}, mgr(entry)?.player ?? "")));
 }
 
-function question(spec: Registry["markets"][number]["spec"]) {
+function question(spec: Market["spec"]): (Node | string)[] {
   const s = spec as Record<string, unknown>;
+  const b = (e: unknown) => el("b", {}, team(e));
   switch (spec.kind) {
-    case "gw_top": return `${team(s.entry)} tops the league in gw${s.gw}`;
-    case "h2h": return `${team(s.a)} beats ${team(s.b)} in gw${s.gw}`;
-    case "captain10": return `${team(s.entry)}'s captain scores 10+ in gw${s.gw}`;
-    case "season_above": return `${team(s.a)} ahead of ${team(s.b)} after gw${s.gw}`;
-    default: return spec.kind;
+    case "gw_top": return [b(s.entry), ` finishes top of the league in gameweek ${s.gw}`];
+    case "h2h": return [b(s.a), " outscores ", b(s.b), ` in gameweek ${s.gw}`];
+    case "captain10": return [b(s.entry), `'s captain scores 10+ points in gameweek ${s.gw}`];
+    case "season_above": return [b(s.a), " is ahead of ", b(s.b), ` on total points after gameweek ${s.gw}`];
+    default: return [spec.kind];
   }
 }
 
 // ---- league table (live from FPL via the proxy) ----
 interface Standings { league: { name: string }; standings: { results: { rank: number; entry: number; entry_name: string; player_name: string; event_total: number; total: number }[] } }
 
+let focus: number | null = null; // standings row filter
+
 async function openLeague(id: number) {
   const note = $("league-note");
-  note.textContent = "loading…";
+  note.textContent = "loading league…";
   const r = await fetch(`/api/fpl/leagues-classic/${id}/standings/`);
   if (!r.ok) { note.textContent = `fpl said ${r.status} for league ${id}`; return; }
   const s = (await r.json()) as Standings;
-  const rows = s.standings.results.map((x) =>
-    el("tr", {}, el("td", { class: "n" }, String(x.rank)), el("td", {}, x.entry_name), el("td", {}, x.player_name),
-      el("td", { class: "n" }, String(x.event_total)), el("td", { class: "n" }, String(x.total))));
-  $("table").replaceChildren(el("h2", {}, s.league.name.toLowerCase()),
-    el("table", {}, el("tr", {}, ...["#", "team", "manager", "gw", "total"].map((h) => el("th", {}, h))), ...rows));
+  const res = s.standings.results;
+  const topGw = Math.max(...res.map((x) => x.event_total));
+  const rows = res.map((x) => {
+    const tr = el("tr", { "data-entry": String(x.entry), class: [x.rank === 1 ? "lead" : "", x.event_total === topGw ? "hot" : ""].join(" ").trim() },
+      el("td", { class: "rk" }, String(x.rank)),
+      el("td", { class: "tm" }, el("b", {}, x.entry_name), el("small", {}, x.player_name)),
+      el("td", { class: "n gw" }, String(x.event_total)),
+      el("td", { class: "n tot" }, String(x.total)));
+    tr.addEventListener("click", () => { focus = focus === x.entry ? null : x.entry; applyFocus(); });
+    return tr;
+  });
+  const aside = $("table");
+  aside.hidden = false;
+  aside.replaceChildren(
+    el("div", { class: "st-head" }, el("h3", {}, "standings"), el("span", {}, `${res.length} managers`)),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "team"), el("th", { class: "n" }, "gw"), el("th", { class: "n" }, "total"))), el("tbody", {}, ...rows)),
+    el("div", { class: "st-foot" }, "live from fpl. tap a team to see its markets. ● top gameweek score"));
+  $("league-name").textContent = s.league.name.toLowerCase();
   history.replaceState(null, "", `?${new URLSearchParams({ ...Object.fromEntries(qs), league: String(id) })}`);
 
   if (!reg || reg.league !== id) {
-    note.textContent = "no markets for this league yet";
-    $("markets").replaceChildren();
+    $("eyebrow").textContent = `league ${id}`;
+    $("hero-sub").textContent = "no markets listed for this league yet. the table is live, markets open when a gameweek is listed.";
+    note.textContent = "";
+    $("mkt-count").textContent = "";
+    $("markets").replaceChildren(el("div", { class: "empty" }, "no markets for this league yet"));
     return;
   }
-  note.textContent = `${reg.markets.length} markets, gw${reg.gw}`;
+  $("eyebrow").textContent = `gameweek ${reg.gw} · league ${id}`;
+  $("hero-sub").textContent = "pick a side on any market. each share pays 1 usdc if it lands, settled from fpl's own data by a time-locked multisig anyone can check.";
+  note.textContent = "";
+  $("mkt-count").textContent = `${reg.markets.length} open`;
   renderCards();
   await refresh();
 }
 
+function applyFocus() {
+  document.querySelectorAll<HTMLTableRowElement>("tr[data-entry]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.entry) === focus));
+  document.querySelectorAll<HTMLElement>(".card").forEach((c) => (c.hidden = focus !== null && !(c.dataset.entries ?? "").split(",").includes(String(focus))));
+  if (reg) $("mkt-count").textContent = focus === null ? `${reg.markets.length} open` : `${team(focus)} · tap again to clear`;
+}
+
 // ---- market cards ----
+const picked = new Map<string, "yes" | "no">();
+const STEPS = ["trading", "gw done", "proposed", "2 of 3 signed", "settled"];
+
 function renderCards() {
   if (!reg) return;
   $("markets").replaceChildren(...reg.markets.map((m) => {
-    const amount = el("input", { type: "number", min: "0.1", step: "0.1", value: "1", "aria-label": "usdc amount" }) as HTMLInputElement;
-    const buy = (dir: SwapDirection, label: string, cls: string) => {
-      const b = el("button", { class: cls }, label);
-      b.addEventListener("click", () => trade(m.market, dir, Number(amount.value), b));
+    picked.set(m.market, "yes");
+    const ents = entriesOf(m.spec);
+    const two = (m.spec.kind === "h2h" || m.spec.kind === "season_above") && ents.length === 2;
+    const amount = el("input", { type: "number", min: "0.1", max: "1000", step: "0.1", value: "5", inputmode: "decimal", "aria-label": "stake in usdc" }) as HTMLInputElement;
+    const pick = (s: "yes" | "no") => {
+      const b = el("button", { class: `pick ${s}`, "data-f": `pick-${s}`, "aria-pressed": String(s === "yes") }, el("span", {}, s), el("b", { "data-f": `pct-${s}` }, "…"));
+      b.addEventListener("click", () => { picked.set(m.market, s); paintCard(m); });
       return b;
     };
-    return el("article", { class: "card", "data-market": m.market },
-      el("div", { class: "q" }, question(m.spec)),
-      el("div", { class: "price" }, el("b", { "data-f": "yes" }, "…"), el("span", { class: "note" }, "yes")),
-      el("div", { class: "bar" }, el("i", { "data-f": "bar", style: "width:50%" })),
-      el("div", { class: "trade row" }, amount, el("span", { class: "note" }, "usdc"), buy("usdcToYes", "buy yes", "yes"), buy("usdcToNo", "buy no", "no")),
-      el("div", { class: "settle", "data-f": "settle" }));
+    const quick = (n: number) => { const b = el("button", { class: "qk", type: "button" }, `${n}`); b.addEventListener("click", () => { amount.value = String(n); paintCard(m); }); return b; };
+    amount.addEventListener("input", () => paintCard(m));
+    const cta = el("button", { class: "cta", "data-f": "cta" }) as HTMLButtonElement;
+    cta.addEventListener("click", () => trade(m.market, picked.get(m.market) === "no" ? "usdcToNo" : "usdcToYes", Number(amount.value), cta));
+    return el("article", { class: "card", "data-market": m.market, "data-entries": ents.join(",") },
+      el("div", { class: "card-top" }, el("span", { class: "tag" }, KIND[m.spec.kind] ?? m.spec.kind), el("span", { class: "chip", "data-f": "chip" }, "reading")),
+      two ? el("div", { class: "match" }, side(ents[0]), el("span", { class: "vs" }, "vs"), side(ents[1], true)) : el("div", { class: "match" }, side(ents[0])),
+      el("p", { class: "q" }, ...question(m.spec)),
+      el("div", { class: "odds" }, pick("yes"), pick("no")),
+      el("div", { class: "meter", "aria-hidden": "true" }, el("i", { "data-f": "bar", style: "width:50%" })),
+      el("div", { class: "stake" }, el("label", { class: "amt" }, amount, el("span", {}, "usdc")), quick(1), quick(5), quick(10)),
+      cta,
+      el("ol", { class: "steps", "data-f": "steps" }, ...STEPS.map((x) => el("li", {}, x))),
+      el("div", { class: "status", "data-f": "status" }),
+      el("details", { class: "proof" }, el("summary", {}, "proof"), el("div", { class: "kv", "data-f": "proof" })));
   }));
+  applyFocus();
 }
 
-function settleRows(m: Registry["markets"][number], v: MarketView | undefined): Node[] {
-  const kv = (k: string, ...val: (Node | string)[]) => el("div", {}, el("span", { class: "k" }, `${k} `), ...val);
-  const link = (href: string, text: string) => el("a", { href, target: "_blank", rel: "noopener" }, text);
-  const rows: Node[] = [];
+// stage 0 trading, 1 gw done, 2 proposed, 3 signed (time lock), 4 settled
+function stage(m: Market, v: MarketView | undefined): { i: number; chip: [string, string]; status: string } {
   const p = props.find((x) => x.betVault === m.betVault);
   const t = now();
-  if (!v) rows.push(kv("state", "reading chain…"));
-  else if (v.resolved) rows.push(kv("state", `resolved ${v.winner ?? ""}`.trim()));
-  else if (p?.status === "approved" && p.unlocksAt) rows.push(kv("state", p.unlocksAt > t ? `approved, unlocks in ${hms(p.unlocksAt - t)}` : "approved, unlocked, ready to execute"));
-  else if (p && p.status === "active") rows.push(kv("state", `proposed ${p.side ?? ""}, ${p.approvals}/${p.threshold} approvals`));
-  else if (p && (p.status === "rejected" || p.status === "cancelled")) rows.push(kv("state", `proposal ${p.status}, waiting for a new one`));
-  else if (t < v.endTs) rows.push(kv("state", `trading, closes in ${hms(v.endTs - t)}`));
-  else rows.push(kv("state", "closed, waiting for fpl to settle the gameweek"));
+  if (!v) return { i: 0, chip: ["", "reading"], status: "reading chain…" };
+  if (v.resolved) return { i: 4, chip: ["done", `settled ${v.winner ?? ""}`.trim()], status: `settled: ${v.winner ?? "?"} pays 1 usdc per share` };
+  if (p?.status === "approved" && p.unlocksAt) {
+    return p.unlocksAt > t
+      ? { i: 3, chip: ["wait", "time lock"], status: `2 of 3 signed ${p.side ?? ""}. time lock ends in ${hms(p.unlocksAt - t)}` }
+      : { i: 3, chip: ["wait", "executing"], status: "time lock passed, settling now" };
+  }
+  if (p?.status === "active") return { i: 2, chip: ["wait", "proposed"], status: `proposed ${p.side ?? ""}, ${p.approvals} of ${p.threshold} signed` };
+  if (p && (p.status === "rejected" || p.status === "cancelled")) return { i: 1, chip: ["wait", "re-checking"], status: `proposal ${p.status}, a new one follows` };
+  if (t < v.endTs) return { i: 0, chip: ["live", "live"], status: `trading closes in ${hms(v.endTs - t)}` };
+  return { i: 1, chip: ["wait", "closed"], status: "trading closed, waiting for fpl to finish the gameweek" };
+}
+
+function proofRows(m: Market): Node[] {
+  const kv = (k: string, v: Node | string) => el("div", {}, el("span", { class: "k" }, k), v);
+  const link = (href: string, text: string) => el("a", { class: "mono", href, target: "_blank", rel: "noopener" }, text);
+  const p = props.find((x) => x.betVault === m.betVault);
+  const rows: Node[] = [];
   if (p?.sha256) rows.push(kv("fpl data sha256", el("span", { class: "mono" }, p.sha256)));
-  if (m.proofSig) rows.push(kv("txline proof", link(explorer(m.proofSig, NET), `${m.proofSig.slice(0, 8)}…`)));
-  rows.push(kv("market", link(explorer(m.market, NET, "address"), `${m.market.slice(0, 8)}…`)));
+  if (m.proofSig) rows.push(kv("txline proof", link(explorer(m.proofSig, NET), `${m.proofSig.slice(0, 16)}…`)));
+  rows.push(kv("market account", link(explorer(m.market, NET, "address"), `${m.market.slice(0, 16)}…`)));
+  rows.push(kv("resolver (2 of 3, 2h lock)", link(explorer(reg!.resolver.multisig, NET, "address"), `${reg!.resolver.multisig.slice(0, 16)}…`)));
   return rows;
 }
 
-function paint() {
-  if (!reg) return;
-  for (const m of reg.markets) {
-    const card = document.querySelector<HTMLElement>(`[data-market="${m.market}"]`);
-    if (!card) continue;
-    const v = views.get(m.market);
-    if (v) {
-      card.querySelector<HTMLElement>('[data-f="yes"]')!.textContent = v.yes.toFixed(3);
-      card.querySelector<HTMLElement>('[data-f="bar"]')!.style.width = `${(v.yes * 100).toFixed(1)}%`;
-      card.querySelectorAll("button").forEach((b) => (b.disabled = v.resolved || now() >= v.endTs));
-    }
-    card.querySelector<HTMLElement>('[data-f="settle"]')!.replaceChildren(...settleRows(m, v));
+function paintCard(m: Market) {
+  const card = document.querySelector<HTMLElement>(`[data-market="${m.market}"]`);
+  if (!card) return;
+  const f = <T extends HTMLElement = HTMLElement>(k: string) => card.querySelector<T>(`[data-f="${k}"]`)!;
+  const v = views.get(m.market);
+  const st = stage(m, v);
+  const sel = picked.get(m.market) ?? "yes";
+  const open = !!v && !v.resolved && now() < v.endTs;
+
+  const chip = f("chip");
+  chip.className = `chip ${st.chip[0]}`.trim();
+  chip.textContent = st.chip[1];
+  if (v) {
+    f("pct-yes").textContent = `${Math.round(v.yes * 100)}%`;
+    f("pct-no").textContent = `${100 - Math.round(v.yes * 100)}%`;
+    f("bar").style.width = `${(v.yes * 100).toFixed(1)}%`;
   }
+  for (const s of ["yes", "no"] as const) {
+    const b = f<HTMLButtonElement>(`pick-${s}`);
+    b.setAttribute("aria-pressed", String(s === sel));
+    b.disabled = !open;
+  }
+  const cta = f<HTMLButtonElement>("cta");
+  const amt = Number(card.querySelector<HTMLInputElement>(".amt input")!.value);
+  const price = v ? (sel === "yes" ? v.yes : 1 - v.yes) : 0;
+  if (!open) cta.replaceChildren(v?.resolved ? "market settled" : v ? "trading closed" : "reading chain…");
+  else if (!(amt > 0) || price <= 0) cta.replaceChildren(`buy ${sel}`);
+  else cta.replaceChildren(el("span", {}, `buy ${sel} · ${amt} usdc`), el("em", {}, `pays ~${(amt / price).toFixed(2)}`));
+  if (!cta.dataset.busy) cta.disabled = !open;
+
+  f("steps").querySelectorAll("li").forEach((li, n) => { li.className = n < st.i || st.i === 4 ? "done" : n === st.i ? "now" : ""; });
+  f("status").textContent = st.status;
+  f("proof").replaceChildren(...proofRows(m));
 }
+
+function paint() { reg?.markets.forEach(paintCard); }
 
 let busy = false;
 async function refresh() {
@@ -168,6 +254,7 @@ async function trade(market: string, dir: SwapDirection, usdc: number, btn: HTML
   if (!signer) { toast(NET === "fork" ? "connect solflare or use a test wallet first" : "connect solflare first"); return; }
   if (!Number.isFinite(usdc) || usdc <= 0 || usdc > 1000) { toast("amount between 0 and 1000 usdc"); return; }
   btn.disabled = true;
+  btn.dataset.busy = "1";
   try {
     const raw = Math.round(usdc * 1e6);
     const pool = (await amm.fetchMarket(new PublicKey(market))) as unknown as PoolState;
@@ -178,7 +265,7 @@ async function trade(market: string, dir: SwapDirection, usdc: number, btn: HTML
     await Promise.all([refresh(), showWho()]);
   } catch (e) {
     toast(`trade failed: ${(e as Error).message.slice(0, 140)}`);
-  } finally { btn.disabled = false; }
+  } finally { delete btn.dataset.busy; paint(); }
 }
 
 async function showWho() {

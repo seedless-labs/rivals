@@ -1,6 +1,6 @@
 // FPL read proxy (edge). GET only, fixed path allowlist, numeric ids only, 60s CDN cache.
 // The browser cannot call FPL directly (no CORS); nothing user-supplied reaches the upstream URL unchecked.
-export const config = { runtime: "edge" };
+export const config = { runtime: "nodejs", regions: ["lhr1"] };
 
 const UPSTREAM = "https://fantasy.premierleague.com/api/";
 const ID = "[1-9][0-9]{0,9}";
