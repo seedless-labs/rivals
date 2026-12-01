@@ -47,6 +47,7 @@ const specs: MarketSpec[] = [
   { kind: "captain10", league: LEAGUE, gw: GW, entry: a.entry },
   { kind: "season_above", league: LEAGUE, gw: RACE_GW, a: b.entry, b: a.entry },
 ];
+specs.splice(Number(process.env.COUNT ?? specs.length)); // COUNT=1 lists only the first market, cheapest launch
 
 const c = client(bot);
 const now = NET === "fork" ? await chainTime() : Math.floor(Date.now() / 1000);
