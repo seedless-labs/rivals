@@ -9,10 +9,9 @@ import { createHash } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PmAmmClient, Side } from "@pm-amm/sdk";
-import { HOME, NET, PM_AMM, SQUADS, THRESHOLD, TIMELOCK_SECS, connection, readJson } from "./config.js";
+import { HOME, MEMO, NET, PM_AMM, SQUADS, THRESHOLD, TIMELOCK_SECS, connection, readJson } from "./config.js";
 import { resolveIx } from "./markets.js";
 
-const MEMO = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 const { Permission, Permissions } = sq.types;
 const FILE = `squads.${NET}.json`;
 

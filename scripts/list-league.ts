@@ -1,9 +1,9 @@
 // The bot opens the four market kinds for one FPL classic league and writes the public
 // registry the page reads: web/public/markets.<net>.json. Addresses only, no keys.
 // usage: LEAGUE=1757 GW=14 npm run list   (mainnet also needs RIVALS_CONFIRM=yes)
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOME, NET, loadKey } from "../src/config.js";
+import { HOME, NET, connection, loadKey } from "../src/config.js";
 import { chainTime, fund, warp } from "../src/fork.js";
 import { get, members } from "../src/fpl.js";
 import { client, commit, createBetVault, launch, marketName, type MarketSpec } from "../src/markets.js";
@@ -19,11 +19,17 @@ const COMMIT_SECS = 60;
 
 const bot = loadKey("bot.json");
 if (NET === "fork") await fund(bot.publicKey, 1000);
-const r = existsSync(join(HOME, `squads.${NET}.json`)) ? loadResolver()
-  : await createResolver(bot, loadKey("checker.json").publicKey, OWNER);
+// Reuse the resolver only if it is on chain. A restarted fork wipes it; mainnet must never be recreated silently.
+const FILE = join(HOME, `squads.${NET}.json`);
+let r = existsSync(FILE) ? loadResolver() : null;
+if (r && !(await connection().getAccountInfo(r.multisig))) {
+  if (NET !== "fork") throw new Error(`resolver ${r.multisig.toBase58()} missing on ${NET}`);
+  rmSync(FILE); r = null;
+}
+r ??= await createResolver(bot, loadKey("checker.json").publicKey, OWNER);
 if (NET === "fork") await fund(r.vault, 0, 1);
 
-// Trading closes when FPL's next deadline passes (the gameweek is played out); season markets at gw38.
+// Trading closes when FPL's next deadline passes (the gameweek is played out); season races at RACE_GW.
 const { events } = await get<{ events: { id: number; deadline_time: string }[] }>("bootstrap-static/");
 const deadline = (id: number) => Date.parse(events.find((e) => e.id === id)!.deadline_time) / 1000;
 const close = (gw: number) => (gw < 38 ? deadline(gw + 1) : deadline(38) + 4 * 86400);

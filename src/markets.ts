@@ -1,8 +1,8 @@
 import { AnchorProvider, Wallet } from "@coral-xyz/anchor";
 import { ComputeBudgetProgram, Keypair, PublicKey, TransactionInstruction } from "@solana/web3.js";
-import { createAssociatedTokenAccountIdempotentInstruction as ata, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { CU, PmAmmClient, randomU48, type Side, type SwapDirection } from "@pm-amm/sdk";
 import { PM_AMM, USDC, connection } from "./config.js";
+import { swapIxs } from "./swap.js";
 
 // The four market shapes rivals lists for a league + gameweek.
 export type MarketSpec =
@@ -69,11 +69,7 @@ export async function launch(c: PmAmmClient, payer: Keypair, betVault: PublicKey
 }
 
 export async function trade(c: PmAmmClient, who: Keypair, market: PublicKey, direction: SwapDirection, amountIn: bigint) {
-  const ix = await c.ix.swap({ signer: who.publicKey, market, direction, amountIn, minOutput: 0, collateralMint: USDC });
-  // Swap expects the outcome token accounts to exist; create both, no-op if present.
-  const opens = [c.yesMint(market), c.noMint(market)].map((mint) =>
-    ata(who.publicKey, getAssociatedTokenAddressSync(mint, who.publicKey), who.publicKey, mint));
-  return c.sendIxs([cu(CU.DEFAULT), ...opens, ix], [who]);
+  return c.sendIxs(await swapIxs(c, who.publicKey, market, direction, amountIn), [who]);
 }
 
 // Built here, signed by the Squads vault (see resolver.ts). Never sent directly.
