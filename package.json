@@ -6,7 +6,11 @@
     "fork": "surfpool start --network mainnet --no-tui --ci -p 8899 -w 8900",
     "smoke": "tsx scripts/smoke-fork.ts",
     "e2e": "tsx scripts/e2e-fork.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "list": "tsx scripts/list-league.ts",
+    "price-check": "tsx scripts/price-check.ts",
+    "dev": "vite",
+    "build": "vite build"
   },
   "keywords": [],
   "author": "",
@@ -17,14 +21,18 @@
     "@pm-amm/sdk": "^0.2.0",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
+    "@solflare-wallet/sdk": "^1.4.2",
     "@sqds/multisig": "^2.1.4",
     "bs58": "^6.0.0",
+    "buffer": "^6.0.3",
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^6.3.5",
+    "vite-plugin-node-polyfills": "^0.23.0"
   },
   "private": true
 }

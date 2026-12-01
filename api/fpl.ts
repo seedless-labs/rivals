@@ -1,6 +1,6 @@
 // FPL read proxy (edge). GET only, fixed path allowlist, numeric ids only, 60s CDN cache.
 // The browser cannot call FPL directly (no CORS); nothing user-supplied reaches the upstream URL unchecked.
-export const config = { runtime: "edge" };
+export const config = { regions: ["fra1"] };
 
 const UPSTREAM = "https://fantasy.premierleague.com/api/";
 const ID = "[1-9][0-9]{0,9}";
@@ -21,7 +21,15 @@ const json = (status: number, body: unknown, cache = "no-store") =>
     headers: { "content-type": "application/json", "cache-control": cache, "access-control-allow-origin": "*" },
   });
 
-export default async function handler(req: Request): Promise<Response> {
+// Node runtime in lhr1: FPL blocks the edge network (403). Bridge the node req/res to the fetch-style handler below.
+import type { IncomingMessage, ServerResponse } from "node:http";
+export default async function node(req: IncomingMessage, res: ServerResponse) {
+  const r = await handler(new Request(`https://x${req.url ?? "/"}`, { method: req.method }));
+  res.statusCode = r.status;
+  r.headers.forEach((v, k) => res.setHeader(k, v));
+  res.end(Buffer.from(await r.arrayBuffer()));
+}
+async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET" } });
   if (req.method !== "GET") return json(405, { error: "method" });
   const url = new URL(req.url);

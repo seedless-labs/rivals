@@ -10,10 +10,7 @@ export const RPC =
   process.env.RIVALS_RPC ??
   (NET === "fork" ? "http://127.0.0.1:8899" : "https://api.mainnet-beta.solana.com");
 
-export const PM_AMM = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
-export const SQUADS = new PublicKey("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf");
-export const TXORACLE = new PublicKey("9ExbZjAapQww1vfcisDmrngPinHTEfpjYRWMunJgcKaA");
-export const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+export { MEMO, PM_AMM, SQUADS, TXORACLE, USDC } from "./ids.js";
 
 // Resolver policy: 2 of 3 signers, 2h veto window before any resolve executes.
 export const THRESHOLD = 2;
