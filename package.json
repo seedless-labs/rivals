@@ -10,7 +10,9 @@
     "list": "tsx scripts/list-league.ts",
     "price-check": "tsx scripts/price-check.ts",
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "settle": "tsx scripts/settle-bot.ts",
+    "settle-fork": "FPL_SETTLE_GAP_MS=2000 tsx scripts/settle-fork.ts"
   },
   "keywords": [],
   "author": "",
