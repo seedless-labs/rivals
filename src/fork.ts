@@ -1,5 +1,5 @@
 // surfpool cheatcodes. Fork only: funds and clock moves never touch mainnet.
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
 import { NET, RPC, USDC, connection } from "./config.js";
 
 async function cheat(method: string, params: unknown[]) {
@@ -16,9 +16,10 @@ export async function fund(who: PublicKey, usdc: number, sol = 2) {
   await cheat("surfnet_setTokenAccount", [who.toBase58(), USDC.toBase58(), { amount: usdc * 1e6 }]);
 }
 
+// Clock sysvar time: getBlockTime lags it after a time travel.
 export async function chainTime(): Promise<number> {
-  const c = connection();
-  return (await c.getBlockTime(await c.getSlot()))!;
+  const a = await connection().getAccountInfo(SYSVAR_CLOCK_PUBKEY);
+  return Number(a!.data.readBigInt64LE(32));
 }
 
 // Move the fork clock forward by secs (plus a small margin).

@@ -27,7 +27,7 @@ export function client(signer: Keypair): PmAmmClient {
 }
 
 // Launch mints YES/NO + metadata + seeds the pool: needs the heavy budget.
-const cu = (units: number) => ComputeBudgetProgram.setComputeUnitLimit({ units });
+export const cu = (units: number) => ComputeBudgetProgram.setComputeUnitLimit({ units });
 
 export interface VaultPlan {
   name: string;
