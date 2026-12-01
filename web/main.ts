@@ -79,11 +79,19 @@ function question(spec: Market["spec"]): (Node | string)[] {
 interface Standings { league: { name: string }; standings: { results: { rank: number; entry: number; entry_name: string; player_name: string; event_total: number; total: number }[] } }
 
 let focus: number | null = null; // standings row filter
+let retry: ReturnType<typeof setTimeout> | undefined;
+const DEMO_LEAGUE = 1757;
 
 async function openLeague(id: number) {
   const note = $("league-note");
   note.textContent = "loading league…";
+  clearTimeout(retry);
   const r = await fetch(`/api/fpl/leagues-classic/${id}/standings/`);
+  if (r.status === 503 || r.status === 502) {
+    note.textContent = "fpl is updating the game right now. retrying in 30s…";
+    retry = setTimeout(() => openLeague(id).catch(() => {}), 30_000);
+    return;
+  }
   if (!r.ok) { note.textContent = `fpl said ${r.status} for league ${id}`; return; }
   const s = (await r.json()) as Standings;
   const res = s.standings.results;
@@ -244,7 +252,7 @@ async function refresh() {
     props = ps;
     paint();
   } catch (e) {
-    $("league-note").textContent = `rpc ${new URL(RPC).host} unreachable`;
+    $("league-note").textContent = NET === "fork" ? `rpc ${new URL(RPC).host} unreachable` : "chain read failed, retrying";
     console.error(e);
   } finally { busy = false; }
 }
@@ -302,7 +310,7 @@ async function boot() {
     if (r.ok) reg = (await r.json()) as Registry;
   } catch { /* no registry: table still works */ }
 
-  const start = Number(qs.get("league") ?? reg?.league ?? 0);
+  const start = Number(qs.get("league") ?? reg?.league ?? DEMO_LEAGUE);
   if (start > 0) { ($("league") as HTMLInputElement).value = String(start); openLeague(start).catch(() => {}); }
   setInterval(refresh, 10_000);
   setInterval(paint, 1_000);

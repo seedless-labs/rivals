@@ -170,6 +170,15 @@
     .standings { position:static; order:-1; }
     .how ol { grid-template-columns:1fr; }
   }
+  @media (max-width: 600px) {
+    .nav { flex-wrap:nowrap; padding-top:10px; padding-bottom:10px; }
+    .acct { flex-wrap:nowrap; gap:6px; min-width:0; }
+    .acct .pill { display:none; }
+    .acct button { padding:8px 12px; font-size:13px; white-space:nowrap; }
+    .find { flex-wrap:wrap; }
+    .find input { min-width:0; flex:1 1 160px; }
+    h1 { font-size:clamp(28px, 9vw, 40px); overflow-wrap:anywhere; }
+  }
   @media (max-width: 420px) { .grid { grid-template-columns:1fr; } .steps li { font-size:10px; } .who { display:none; } }
   @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style>
