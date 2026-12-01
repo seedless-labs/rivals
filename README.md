@@ -11,7 +11,7 @@ prediction markets on your fpl mini-league. paste a classic league id, get yes/n
 - `gw_top`: does this manager top the league this gameweek (a shared top counts)
 - `h2h`: does manager a beat manager b this gameweek, net of transfer hits
 - `captain10`: does the captain score 10+ raw points
-- `season_above`: does manager a finish the season above manager b
+- `season_above`: is manager a above manager b on season points after a set gameweek (pm-AMM markets run 30 days max, so the race closes ~3 gameweeks out)
 
 ties resolve no, except `gw_top`.
 

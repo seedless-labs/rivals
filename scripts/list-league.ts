@@ -1,0 +1,71 @@
+// The bot opens the four market kinds for one FPL classic league and writes the public
+// registry the page reads: web/public/markets.<net>.json. Addresses only, no keys.
+// usage: LEAGUE=1757 GW=14 npm run list   (mainnet also needs RIVALS_CONFIRM=yes)
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { HOME, NET, loadKey } from "../src/config.js";
+import { chainTime, fund, warp } from "../src/fork.js";
+import { get, members } from "../src/fpl.js";
+import { client, commit, createBetVault, launch, marketName, type MarketSpec } from "../src/markets.js";
+import { createResolver, loadResolver } from "../src/resolver.js";
+import { PublicKey } from "@solana/web3.js";
+
+const LEAGUE = Number(process.env.LEAGUE), GW = Number(process.env.GW);
+if (!LEAGUE || !GW) throw new Error("set LEAGUE and GW");
+if (NET === "mainnet" && process.env.RIVALS_CONFIRM !== "yes") throw new Error("mainnet spends real usdc: set RIVALS_CONFIRM=yes");
+const SEED = BigInt(Math.round(Number(process.env.SEED_USDC ?? (NET === "fork" ? 5 : 1)) * 1e6)); // per side
+const OWNER = new PublicKey("HPtqBBt73sS6HSCY585juCkvUFMbGuUn7PmYSoVrPWqP");
+const COMMIT_SECS = 60;
+
+const bot = loadKey("bot.json");
+if (NET === "fork") await fund(bot.publicKey, 1000);
+const r = existsSync(join(HOME, `squads.${NET}.json`)) ? loadResolver()
+  : await createResolver(bot, loadKey("checker.json").publicKey, OWNER);
+if (NET === "fork") await fund(r.vault, 0, 1);
+
+// Trading closes when FPL's next deadline passes (the gameweek is played out); season markets at gw38.
+const { events } = await get<{ events: { id: number; deadline_time: string }[] }>("bootstrap-static/");
+const deadline = (id: number) => Date.parse(events.find((e) => e.id === id)!.deadline_time) / 1000;
+const close = (gw: number) => (gw < 38 ? deadline(gw + 1) : deadline(38) + 4 * 86400);
+const RACE_GW = Math.min(GW + 3, 38); // pm-AMM caps a market at 30 days
+
+const { name, entries } = await members(LEAGUE);
+if (entries.length < 2) throw new Error("league needs 2+ managers");
+const [a, b] = entries; // standings order: leader, runner-up
+const specs: MarketSpec[] = [
+  { kind: "gw_top", league: LEAGUE, gw: GW, entry: a.entry },
+  { kind: "h2h", league: LEAGUE, gw: GW, a: a.entry, b: b.entry },
+  { kind: "captain10", league: LEAGUE, gw: GW, entry: a.entry },
+  { kind: "season_above", league: LEAGUE, gw: RACE_GW, a: b.entry, b: a.entry },
+];
+
+const c = client(bot);
+const now = NET === "fork" ? await chainTime() : Math.floor(Date.now() / 1000);
+const out = [];
+for (const s of specs) {
+  const end = close(s.gw);
+  const marketSecs = Math.max(Math.floor(end - now) - COMMIT_SECS, 3600);
+  const v = await createBetVault(c, bot, { name: marketName(s), resolver: r.vault, commitSecs: COMMIT_SECS, marketSecs, minTotal: 2n * SEED, lpBps: 5000 });
+  await commit(c, bot, v.betVault, "yes", SEED);
+  await commit(c, bot, v.betVault, "no", SEED);
+  out.push({ s, betVault: v.betVault });
+  console.log("vault", marketName(s), v.betVault.toBase58());
+}
+if (NET === "fork") await warp(COMMIT_SECS); else await new Promise((ok) => setTimeout(ok, (COMMIT_SECS + 5) * 1000));
+
+const markets = [];
+for (const { s, betVault } of out) {
+  const m = await launch(c, bot, betVault);
+  markets.push({ spec: s, name: marketName(s), betVault: betVault.toBase58(), market: m.market.toBase58(),
+    yesMint: c.yesMint(m.market).toBase58(), noMint: c.noMint(m.market).toBase58() });
+  console.log("market", marketName(s), m.market.toBase58());
+}
+
+const managers = entries.map((e) => ({ entry: e.entry, team: e.entry_name, player: e.player_name, total: e.total }));
+const dir = join(import.meta.dirname, "../web/public");
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, `markets.${NET}.json`), JSON.stringify({
+  net: NET, league: LEAGUE, leagueName: name, gw: GW, created: now,
+  resolver: { multisig: r.multisig.toBase58(), vault: r.vault.toBase58() }, managers, markets,
+}, null, 2) + "\n");
+console.log(`wrote web/public/markets.${NET}.json`);

@@ -9,7 +9,7 @@ export type MarketSpec =
   | { kind: "gw_top"; league: number; gw: number; entry: number }
   | { kind: "h2h"; league: number; gw: number; a: number; b: number }
   | { kind: "captain10"; league: number; gw: number; entry: number }
-  | { kind: "season_above"; league: number; a: number; b: number };
+  | { kind: "season_above"; league: number; gw: number; a: number; b: number }; // total after gw
 
 // On-chain names are short (fit the program's name buffer) and all lowercase.
 export function marketName(s: MarketSpec): string {
@@ -17,7 +17,7 @@ export function marketName(s: MarketSpec): string {
     case "gw_top": return `gw${s.gw} top ${s.entry}`;
     case "h2h": return `gw${s.gw} ${s.a}>${s.b}`;
     case "captain10": return `gw${s.gw} cap10 ${s.entry}`;
-    case "season_above": return `szn ${s.a}>${s.b}`;
+    case "season_above": return `gw${s.gw} total ${s.a}>${s.b}`;
   }
 }
 

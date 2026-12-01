@@ -45,11 +45,12 @@ export async function gwScore(entry: number, gw: number): Promise<number> {
   return row.points - row.event_transfers_cost;
 }
 
-export async function seasonTotal(entry: number): Promise<number> {
+// Season total as it stood after gameweek gw (pm-AMM markets run 30 days max, so season races close at a set gw).
+export async function seasonTotal(entry: number, gw: number): Promise<number> {
   const h = await get<History>(`entry/${id(entry)}/history/`);
-  const last = h.current.at(-1);
-  if (!last) throw new Error(`entry ${entry} has no history`);
-  return last.total_points;
+  const row = h.current.find((r) => r.event === gw);
+  if (!row) throw new Error(`entry ${entry} has no gw ${gw}`);
+  return row.total_points;
 }
 
 // After settlement FPL moves the armband to the vice if the captain did not play, so the
@@ -77,17 +78,16 @@ export async function outcome(s: MarketSpec): Promise<boolean> {
     }
     case "h2h": return (await gwScore(s.a, s.gw)) > (await gwScore(s.b, s.gw));
     case "captain10": return (await captainPoints(s.entry, s.gw)) >= 10;
-    case "season_above": return (await seasonTotal(s.a)) > (await seasonTotal(s.b));
+    case "season_above": return (await seasonTotal(s.a, s.gw)) > (await seasonTotal(s.b, s.gw));
   }
 }
 
-const gwOf = (s: MarketSpec) => (s.kind === "season_above" ? 38 : s.gw);
 
 // The only path to a resolve decision. Throws unless FPL has closed the books and two
 // independent reads agree; returns the side plus sha256 of both the event flags and the answer.
 export async function settled(s: MarketSpec, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
   const read = async () => {
-    const e = await event(gwOf(s));
+    const e = await event(s.gw);
     if (!e.finished || !e.data_checked) throw new Error(`gw ${e.id} not settled (finished=${e.finished} data_checked=${e.data_checked})`);
     return JSON.stringify({ spec: s, gw: e.id, finished: true, data_checked: true, yes: await outcome(s) });
   };

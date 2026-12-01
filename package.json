@@ -6,7 +6,9 @@
     "fork": "surfpool start --network mainnet --no-tui --ci -p 8899 -w 8900",
     "smoke": "tsx scripts/smoke-fork.ts",
     "e2e": "tsx scripts/e2e-fork.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "list": "tsx scripts/list-league.ts",
+    "price-check": "tsx scripts/price-check.ts"
   },
   "keywords": [],
   "author": "",
