@@ -1,0 +1,30 @@
+{
+  "name": "rivals",
+  "version": "1.0.0",
+  "description": "fpl league prediction markets on solana",
+  "scripts": {
+    "fork": "surfpool start --network mainnet --no-tui --ci -p 8899 -w 8900",
+    "smoke": "tsx scripts/smoke-fork.ts",
+    "e2e": "tsx scripts/e2e-fork.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@coral-xyz/anchor": "^0.32.1",
+    "@pm-amm/sdk": "^0.2.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "@sqds/multisig": "^2.1.4",
+    "bs58": "^6.0.0",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}
