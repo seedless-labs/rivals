@@ -6,6 +6,12 @@ import { join } from "node:path";
 // One switch: RIVALS_NET=fork (surfpool mainnet fork, $0) or mainnet.
 export const NET = (process.env.RIVALS_NET ?? "fork") as "fork" | "mainnet";
 
+// Dry run: fork semantics on a separate surfpool (RIVALS_RPC), its own state files, so a mainnet launch is costed at $0.
+export const DRY = process.env.RIVALS_DRY === "1";
+if (DRY && (NET !== "fork" || !process.env.RIVALS_RPC || process.env.RIVALS_RPC.includes(":8899")))
+  throw new Error("dry run needs RIVALS_NET=fork and RIVALS_RPC on a spare surfpool, not :8899");
+export const TAG = DRY ? "dry" : NET; // names squads.<tag>.json and markets.<tag>.json
+
 export const RPC =
   process.env.RIVALS_RPC ??
   (NET === "fork" ? "http://127.0.0.1:8899" : "https://api.mainnet-beta.solana.com");

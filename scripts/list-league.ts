@@ -3,7 +3,7 @@
 // usage: LEAGUE=1757 GW=14 npm run list   (mainnet also needs RIVALS_CONFIRM=yes)
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOME, NET, connection, loadKey } from "../src/config.js";
+import { DRY, HOME, NET, TAG, connection, loadKey } from "../src/config.js";
 import { chainTime, fund, warp } from "../src/fork.js";
 import { get, members } from "../src/fpl.js";
 import { client, commit, createBetVault, launch, marketName, type MarketSpec } from "../src/markets.js";
@@ -18,16 +18,19 @@ const OWNER = new PublicKey("HPtqBBt73sS6HSCY585juCkvUFMbGuUn7PmYSoVrPWqP");
 const COMMIT_SECS = 60;
 
 const bot = loadKey("bot.json");
-if (NET === "fork") await fund(bot.publicKey, 1000);
+if (DRY) rmSync(join(HOME, "squads.dry.json"), { force: true }); // dry state is ours, fresh each run
+if (NET === "fork") await fund(bot.publicKey, 1000, DRY ? 1 : 2);
+const sol0 = await connection().getBalance(bot.publicKey);
+const usdc0 = DRY ? 1000 * 1e6 : 0;
 // Reuse the resolver only if it is on chain. A restarted fork wipes it; mainnet must never be recreated silently.
-const FILE = join(HOME, `squads.${NET}.json`);
+const FILE = join(HOME, `squads.${TAG}.json`);
 let r = existsSync(FILE) ? loadResolver() : null;
 if (r && !(await connection().getAccountInfo(r.multisig))) {
   if (NET !== "fork") throw new Error(`resolver ${r.multisig.toBase58()} missing on ${NET}`);
   rmSync(FILE); r = null;
 }
 r ??= await createResolver(bot, loadKey("checker.json").publicKey, OWNER);
-if (NET === "fork") await fund(r.vault, 0, 1);
+if (NET === "fork" && !DRY) await fund(r.vault, 0, 1);
 
 // Trading closes when FPL's next deadline passes (the gameweek is played out); season races at RACE_GW.
 const { events } = await get<{ events: { id: number; deadline_time: string }[] }>("bootstrap-static/");
@@ -68,10 +71,17 @@ for (const { s, betVault } of out) {
 }
 
 const managers = entries.map((e) => ({ entry: e.entry, team: e.entry_name, player: e.player_name, total: e.total }));
-const dir = join(import.meta.dirname, "../web/public");
+const dir = DRY ? HOME : join(import.meta.dirname, "../web/public");
 mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, `markets.${NET}.json`), JSON.stringify({
+writeFileSync(join(dir, `markets.${TAG}.json`), JSON.stringify({
   net: NET, league: LEAGUE, leagueName: name, gw: GW, created: now,
   resolver: { multisig: r.multisig.toBase58(), vault: r.vault.toBase58() }, managers, markets,
 }, null, 2) + "\n");
-console.log(`wrote web/public/markets.${NET}.json`);
+console.log(`wrote ${join(dir, `markets.${TAG}.json`)}`);
+if (DRY) {
+  const { getAccount, getAssociatedTokenAddressSync } = await import("@solana/spl-token");
+  const { USDC } = await import("../src/config.js");
+  const usdc1 = Number((await getAccount(connection(), getAssociatedTokenAddressSync(USDC, bot.publicKey))).amount);
+  const sol1 = await connection().getBalance(bot.publicKey);
+  console.log(`DRY COST bot sol ${((sol0 - sol1) / 1e9).toFixed(6)} usdc ${((usdc0 - usdc1) / 1e6).toFixed(2)}`);
+}
