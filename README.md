@@ -2,4 +2,47 @@
 
 prediction markets on your fpl mini-league. paste a classic league id, get yes/no markets on who tops the gameweek, head-to-heads, captain hauls and the season race.
 
-mainnet programs only: pm-amm for markets, a squads v4 2-of-3 resolver with a 2h time lock, txline validate_stat_v4 as public proof. no custom program deploys.
+## why
+
+11m+ people play fpl, and most of them sit in a mini-league with friends. the banter is already there. rivals puts a live price on it: every manager gets a yes price, and it moves as match points land.
+
+## markets
+
+- `gw_top`: does this manager top the league this gameweek (a shared top counts)
+- `h2h`: does manager a beat manager b this gameweek, net of transfer hits
+- `captain10`: does the captain score 10+ raw points
+- `season_above`: does manager a finish the season above manager b
+
+ties resolve no, except `gw_top`.
+
+## how it settles
+
+mainnet programs only, no custom program deploys.
+
+1. markets run on pm-amm (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`). stakes in a commitment vault set the launch odds, so the crowd seeds the price.
+2. the only key that can resolve a market is a squads v4 vault: 2 of 3 approvals (bot, checker, owner) and a 2h time lock. no config authority, so members, threshold and lock are frozen at creation.
+3. the bot proposes only after fpl marks the gameweek `finished` and `data_checked`, and two reads taken past the proxy cache hash the same.
+4. every proposal carries a memo with the sha256 of the fpl data it was decided on. the checker rebuilds the transaction from its own reads and byte-matches it before it approves.
+5. match facts (goals, cards, corners) are proven onchain through txline `validate_stat_v4`, posted publicly before the resolve.
+6. the 2h lock is the dispute window. the owner can reject during it.
+
+time-locked multisig, anyone can check the proof.
+
+## tested
+
+all on a surfpool mainnet fork, $0:
+
+- vault, commits, launch, trade, settle and claim on pm-amm
+- full squads lifecycle: propose, a forged side refused by the checker, 2/3 approve, execute blocked inside the lock, execute after it
+- txline proof verified against the live mainnet program
+- fpl reads through the edge proxy at rivals-fpl.vercel.app
+
+## run it
+
+```
+npm i
+npm run fork    # surfpool mainnet fork on :8899
+npm run e2e     # full lifecycle, defaults to RIVALS_NET=fork
+```
+
+keys live in `~/.rivals`, never in this repo.
