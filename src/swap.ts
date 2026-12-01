@@ -9,5 +9,6 @@ export async function swapIxs(c: PmAmmClient, who: PublicKey, market: PublicKey,
   // Swap expects the outcome token accounts to exist; create both, no-op if present.
   const opens = [c.yesMint(market), c.noMint(market)].map((mint) =>
     ata(who, getAssociatedTokenAddressSync(mint, who), who, mint));
-  return [ComputeBudgetProgram.setComputeUnitLimit({ units: CU.DEFAULT }), ...opens, ix];
+  // Swap cost grows with reserves and time left; 400k runs out on live pools, so budget the max.
+  return [ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }), ...opens, ix];
 }
