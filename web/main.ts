@@ -58,7 +58,7 @@ const entriesOf = (spec: Market["spec"]) => { const s = spec as Record<string, u
 
 function hue(entry: number) { let h = 2166136261; for (const c of String(entry)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h) % 360; }
 function initials(name: string) { const w = name.trim().split(/\s+/).filter(Boolean); return ((w[0]?.[0] ?? "?") + (w[1]?.[0] ?? w[0]?.[1] ?? "")).toUpperCase(); }
-function badge(entry: number) { return el("span", { class: "badge", style: `background:#fff;color:#37003c;box-shadow:inset 0 -3px 0 hsl(${hue(entry)} 80% 55%)`, "aria-hidden": "true" }, initials(team(entry))); }
+function badge(entry: number) { return el("span", { class: "badge", style: `background:#37003c;color:#fff;box-shadow:0 0 0 2px #fff, 0 0 0 4px hsl(${hue(entry)} 85% 55%)`, "aria-hidden": "true" }, initials(team(entry))); }
 function side(entry: number, right = false) {
   return el("div", { class: right ? "side r" : "side" }, badge(entry), el("div", { class: "tname" }, team(entry), el("small", {}, mgr(entry)?.player ?? "")));
 }
