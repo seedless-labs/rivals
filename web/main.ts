@@ -110,19 +110,17 @@ async function openLeague(id: number) {
     el("div", { class: "st-head" }, el("h3", {}, "standings"), el("span", {}, `${res.length} managers`)),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "team"), el("th", { class: "n" }, "gw"), el("th", { class: "n" }, "total"))), el("tbody", {}, ...rows)),
     el("div", { class: "st-foot" }, "live from fpl. tap a team to see its markets. ● top gameweek score"));
-  $("league-name").textContent = s.league.name.toLowerCase();
+  const lname = s.league.name.toLowerCase();
   history.replaceState(null, "", `?${new URLSearchParams({ ...Object.fromEntries(qs), league: String(id) })}`);
 
   if (!reg || reg.league !== id) {
-    $("eyebrow").textContent = `league ${id}`;
-    $("hero-sub").textContent = "nothing to pick in this league yet. the table below is live, and picks open when the next week is set up.";
-    note.textContent = "";
+    $("eyebrow").textContent = `now showing: ${lname} · league ${id}`;
+    note.textContent = "nothing to pick in this league yet. the table is live, and picks open when the next week is set up.";
     $("mkt-count").textContent = "";
     $("markets").replaceChildren(el("div", { class: "empty" }, "no markets for this league yet"));
     return;
   }
-  $("eyebrow").textContent = `fantasy premier league · week ${reg.gw} · league ${id}`;
-  $("hero-sub").textContent = "this is a real fantasy football league. pick yes or no on any card below. the big % is how likely people think it is. each correct share pays $1 when the week's scores are final.";
+  $("eyebrow").textContent = `now showing: ${lname} · week ${reg.gw} · league ${id}`;
   note.textContent = "";
   $("mkt-count").textContent = `${reg.markets.length} open`;
   renderCards();
