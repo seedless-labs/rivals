@@ -8,6 +8,7 @@ import { chainNow, explorer, marketView, proposals, readClient, type MarketView,
 import { burner, send, solflare, usdcBalance, type Signer } from "./wallet.js";
 import { swapIxs } from "../src/swap.js";
 import { quote, type PoolState } from "../src/price.js";
+import { renderPractice } from "./practice.js";
 
 const qs = new URLSearchParams(location.search);
 const NET = (qs.get("net") ?? import.meta.env.VITE_NET ?? "fork") === "mainnet" ? "mainnet" : "fork";
@@ -115,9 +116,10 @@ async function openLeague(id: number) {
 
   if (!reg || reg.league !== id) {
     $("eyebrow").textContent = `now showing: ${lname} · league ${id}`;
-    note.textContent = "nothing to pick in this league yet. the table is live, and picks open when the next week is set up.";
-    $("mkt-count").textContent = "";
-    $("markets").replaceChildren(el("div", { class: "empty" }, "no markets for this league yet"));
+    note.textContent = "";
+    await renderPractice({ league: id, rows: res, root: $("markets"), count: $("mkt-count"), toast, focus: qs.get("m") })
+      .catch(() => $("markets").replaceChildren(el("div", { class: "empty" }, "could not price this week. try again in a minute")));
+    applyFocus();
     return;
   }
   $("eyebrow").textContent = `now showing: ${lname} · week ${reg.gw} · league ${id}`;
@@ -130,7 +132,7 @@ async function openLeague(id: number) {
 function applyFocus() {
   document.querySelectorAll<HTMLTableRowElement>("tr[data-entry]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.entry) === focus));
   document.querySelectorAll<HTMLElement>(".card").forEach((c) => (c.hidden = focus !== null && !(c.dataset.entries ?? "").split(",").includes(String(focus))));
-  if (reg) $("mkt-count").textContent = focus === null ? `${reg.markets.length} open` : `${team(focus)} · tap again to clear`;
+  if (reg && document.querySelector(".card:not(.pr)")) $("mkt-count").textContent = focus === null ? `${reg.markets.length} open` : `${team(focus)} · tap again to clear`;
 }
 
 // ---- market cards ----
