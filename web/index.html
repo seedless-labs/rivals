@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>rivals: prediction markets on your fpl mini-league</title>
-<meta name="description" content="prediction markets on your fpl mini-league. pick a side, every share pays 1 usdc if it lands, settled on solana by a time-locked multisig anyone can check." />
+<title>rivals: call your fantasy football league before your mates</title>
+<meta name="description" content="back your guesses on your fantasy premier league mini-league with friends. pick yes or no on who tops the week, and get paid $1 a share if you're right." />
 <script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t})()</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,14 +14,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="rivals">
 <meta property="og:title" content="rivals">
-<meta property="og:description" content="prediction markets on your fpl mini-league. pick a side, every share pays 1 usdc if it lands, settled on solana by a time-locked multisig anyone can check.">
+<meta property="og:description" content="back your guesses on your fantasy premier league mini-league with friends. pick yes or no on who tops the week, and get paid $1 a share if you're right.">
 <meta property="og:image" content="/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="rivals">
-<meta name="twitter:description" content="prediction markets on your fpl mini-league. pick a side, every share pays 1 usdc if it lands, settled on solana by a time-locked multisig anyone can check.">
+<meta name="twitter:description" content="back your guesses on your fantasy premier league mini-league with friends. pick yes or no on who tops the week, and get paid $1 a share if you're right.">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -192,6 +192,12 @@
   .how b { font-weight:500; font-size:15px; }
   .how span { color:var(--dim); font-size:14px; }
 
+  .plain { padding-top:8px; padding-bottom:40px; }
+  .plain ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  .plain li { border:1px solid var(--line); border-radius:12px; background:var(--s1); padding:16px 18px; }
+  .plain b { display:block; font-weight:500; font-size:15px; margin-bottom:6px; }
+  .plain span { color:var(--dim); font-size:14px; line-height:1.5; }
+  @media (max-width:760px) { .plain ol { grid-template-columns:1fr; } }
   .skip { position:absolute; left:-9999px; } .skip:focus { left:16px; top:12px; z-index:20; background:var(--ink); color:var(--bg); padding:8px 12px; border-radius:8px; }
   #toast { display:none; position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:13px; z-index:10; }
   #toast a { color:var(--bg); }
@@ -210,9 +216,9 @@
   </div></div>
   <div class="band"><div class="wrap hero">
     <div>
-      <p class="eyebrow" id="eyebrow">fpl mini-league markets</p>
-      <h1 id="league-name">back your mates.</h1>
-      <p class="sub" id="hero-sub">paste your classic league id. every market pays 1 usdc per share if it lands, settled from fpl's own data by a time-locked multisig anyone can check.</p>
+      <p class="eyebrow" id="eyebrow">for fantasy premier league players</p>
+      <h1 id="league-name">call it before your mates do.</h1>
+      <p class="sub" id="hero-sub">you and your friends already play fantasy football in a private league. rivals lets you back your guess on what happens in it each week, like who finishes top. guess right and you get paid.</p>
     </div>
     <div>
       <form class="find" id="league-form">
@@ -222,7 +228,14 @@
       <p class="find-note" id="league-note"></p>
     </div>
   </div></div>
-  <nav class="subnav" aria-label="sections"><div class="wrap"><a class="on" href="#markets-sec">markets</a><a href="#table">standings</a><a href="#how">how it settles</a></div></nav>
+  <section class="wrap plain" aria-label="how rivals works">
+  <ol>
+    <li><b>1. find your league</b><span>type your league number. you'll find it in the fpl app under leagues.</span></li>
+    <li><b>2. pick a side</b><span>will your mate top the week? yes or no. the % shows what everyone else thinks.</span></li>
+    <li><b>3. get paid if you're right</b><span>each correct share pays $1 once the week's scores are final. results come from fpl itself.</span></li>
+  </ol>
+</section>
+<nav class="subnav" aria-label="sections"><div class="wrap"><a class="on" href="#markets-sec">markets</a><a href="#table">standings</a><a href="#how">how it settles</a></div></nav>
 </header>
 
 <main class="wrap layout" id="main">
@@ -234,11 +247,11 @@
 </main>
 
 <section class="wrap how" id="how" aria-labelledby="how-h">
-  <h2 id="how-h">how it settles</h2>
+  <h2 id="how-h">how winners get paid, and why it's fair</h2>
   <ol>
-    <li><b>fpl closes the books</b><span>when the gameweek is finished and data checked, the bot reads the result twice and hashes it.</span></li>
-    <li><b>2 of 3 sign</b><span>the hash goes into a squads proposal. two of three keys must approve the same bytes.</span></li>
-    <li><b>2h time lock</b><span>nothing executes until the lock passes, so anyone can check the proof and the owner can veto.</span></li>
+    <li><b>scores are final</b><span>we wait until fpl confirms the week is over, then read the result twice to make sure it matches.</span></li>
+    <li><b>two checks must agree</b><span>no single person can decide who won. two of three separate checkers have to approve the same result.</span></li>
+    <li><b>2 hours to object</b><span>payouts wait 2 hours so anyone can double-check the result and stop it if it's wrong.</span></li>
   </ol>
 </section>
 <footer class="foot"><div class="wrap">

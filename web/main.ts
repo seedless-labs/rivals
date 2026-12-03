@@ -115,14 +115,14 @@ async function openLeague(id: number) {
 
   if (!reg || reg.league !== id) {
     $("eyebrow").textContent = `league ${id}`;
-    $("hero-sub").textContent = "no markets listed for this league yet. the table is live, markets open when a gameweek is listed.";
+    $("hero-sub").textContent = "nothing to pick in this league yet. the table below is live, and picks open when the next week is set up.";
     note.textContent = "";
     $("mkt-count").textContent = "";
     $("markets").replaceChildren(el("div", { class: "empty" }, "no markets for this league yet"));
     return;
   }
-  $("eyebrow").textContent = `gameweek ${reg.gw} · league ${id}`;
-  $("hero-sub").textContent = "pick a side on any market. each share pays 1 usdc if it lands, settled from fpl's own data by a time-locked multisig anyone can check.";
+  $("eyebrow").textContent = `fantasy premier league · week ${reg.gw} · league ${id}`;
+  $("hero-sub").textContent = "this is a real fantasy football league. pick yes or no on any card below. the big % is how likely people think it is. each correct share pays $1 when the week's scores are final.";
   note.textContent = "";
   $("mkt-count").textContent = `${reg.markets.length} open`;
   renderCards();
