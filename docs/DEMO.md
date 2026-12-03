@@ -15,6 +15,17 @@ Bot wallet `BLwcrSbkwnUESWV2GuY5LMKw1rvV62rkbVJmxAij1YoP` holds 0.0125 SOL. It n
 
 The seed comes back: the bot holds both sides of every market, so it redeems at settlement.
 
+## launch plan: 1 market (dry run 2 Dec 2026, `COUNT=1`, gw14 top, $1 a side)
+
+| what | amount |
+| --- | --- |
+| bot SOL spent (vault, market, mints, pool, resolver, fees) | 0.0524 SOL |
+| bot USDC account rent | 0.0021 SOL |
+| settle buffer | 0.0100 SOL |
+| seed liquidity | 2.00 USDC |
+
+Bot holds 0.0125 SOL, so the ask is **0.053 SOL and 2 USDC**. Launch with `LEAGUE=1757 GW=14 COUNT=1 npm run list:mainnet`.
+
 ## steps
 
 1. Dry run, $0. Re-check the cost before every funding ask:
