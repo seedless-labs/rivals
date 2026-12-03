@@ -56,9 +56,8 @@ function team(entry: unknown) { return mgr(entry)?.team ?? `#${String(entry)}`; 
 const KIND: Record<string, string> = { gw_top: "top of league", h2h: "head to head", captain10: "captain 10+", season_above: "season race" };
 const entriesOf = (spec: Market["spec"]) => { const s = spec as Record<string, unknown>; return [s.entry, s.a, s.b].filter((x) => x !== undefined) as number[]; };
 
-function hue(entry: number) { let h = 2166136261; for (const c of String(entry)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h) % 360; }
 function initials(name: string) { const w = name.trim().split(/\s+/).filter(Boolean); return ((w[0]?.[0] ?? "?") + (w[1]?.[0] ?? w[0]?.[1] ?? "")).toUpperCase(); }
-function badge(entry: number) { return el("span", { class: "badge", style: `background:#37003c;color:#fff;box-shadow:0 0 0 2px #fff, 0 0 0 4px hsl(${hue(entry)} 85% 55%)`, "aria-hidden": "true" }, initials(team(entry))); }
+function badge(entry: number) { return el("span", { class: "badge", "aria-hidden": "true" }, initials(team(entry))); }
 function side(entry: number, right = false) {
   return el("div", { class: right ? "side r" : "side" }, badge(entry), el("div", { class: "tname" }, team(entry), el("small", {}, mgr(entry)?.player ?? "")));
 }
@@ -111,19 +110,17 @@ async function openLeague(id: number) {
     el("div", { class: "st-head" }, el("h3", {}, "standings"), el("span", {}, `${res.length} managers`)),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "team"), el("th", { class: "n" }, "gw"), el("th", { class: "n" }, "total"))), el("tbody", {}, ...rows)),
     el("div", { class: "st-foot" }, "live from fpl. tap a team to see its markets. ● top gameweek score"));
-  $("league-name").textContent = s.league.name.toLowerCase();
+  const lname = s.league.name.toLowerCase();
   history.replaceState(null, "", `?${new URLSearchParams({ ...Object.fromEntries(qs), league: String(id) })}`);
 
   if (!reg || reg.league !== id) {
-    $("eyebrow").textContent = `league ${id}`;
-    $("hero-sub").textContent = "no markets listed for this league yet. the table is live, markets open when a gameweek is listed.";
-    note.textContent = "";
+    $("eyebrow").textContent = `now showing: ${lname} · league ${id}`;
+    note.textContent = "nothing to pick in this league yet. the table is live, and picks open when the next week is set up.";
     $("mkt-count").textContent = "";
     $("markets").replaceChildren(el("div", { class: "empty" }, "no markets for this league yet"));
     return;
   }
-  $("eyebrow").textContent = `gameweek ${reg.gw} · league ${id}`;
-  $("hero-sub").textContent = "pick a side on any market. each share pays 1 usdc if it lands, settled from fpl's own data by a time-locked multisig anyone can check.";
+  $("eyebrow").textContent = `now showing: ${lname} · week ${reg.gw} · league ${id}`;
   note.textContent = "";
   $("mkt-count").textContent = `${reg.markets.length} open`;
   renderCards();
@@ -137,6 +134,25 @@ function applyFocus() {
 }
 
 // ---- market cards ----
+// Live yes-price history per market (this session), drawn as a sparkline; the big number flashes on each move.
+const ticks = new Map<string, number[]>();
+const SVG = "http://www.w3.org/2000/svg";
+function spark() {
+  const s = document.createElementNS(SVG, "svg");
+  s.setAttribute("class", "spark"); s.setAttribute("viewBox", "0 0 120 44"); s.setAttribute("aria-hidden", "true"); s.dataset.f = "spark";
+  for (const c of ["area", ""]) { const p = document.createElementNS(SVG, "path"); if (c) p.setAttribute("class", c); s.appendChild(p); }
+  return s;
+}
+function drawSpark(svg: SVGSVGElement, pts: number[]) {
+  svg.style.visibility = pts.length > 1 ? "visible" : "hidden";
+  const xs = pts.length > 1 ? pts : [pts[0] ?? 0.5, pts[0] ?? 0.5];
+  const lo = Math.min(...xs) - 0.02, hi = Math.max(...xs) + 0.02;
+  const P = xs.map((v, i) => [(i / (xs.length - 1)) * 116 + 2, 40 - ((v - lo) / (hi - lo || 1)) * 36] as const);
+  const line = P.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const [area, path] = svg.querySelectorAll("path");
+  path.setAttribute("d", line);
+  area.setAttribute("d", `${line} L118 44 L2 44 Z`);
+}
 const picked = new Map<string, "yes" | "no">();
 const STEPS = ["trading", "gw done", "proposed", "2 of 3 signed", "settled"];
 
@@ -160,8 +176,14 @@ function renderCards() {
       el("div", { class: "card-top" }, el("span", { class: "tag" }, KIND[m.spec.kind] ?? m.spec.kind), el("span", { class: "chip", "data-f": "chip" }, "reading")),
       two ? el("div", { class: "match" }, side(ents[0]), el("span", { class: "vs" }, "vs"), side(ents[1], true)) : el("div", { class: "match" }, side(ents[0])),
       el("p", { class: "q" }, ...question(m.spec)),
+      el("div", { class: "price" },
+        el("div", {}, el("div", { class: "big", "data-f": "big" }, "··"), el("div", { class: "lbl" }, "chance yes · ", el("span", { class: "delta", "data-f": "delta" }, "live"))),
+        spark()),
       el("div", { class: "odds" }, pick("yes"), pick("no")),
-      el("div", { class: "meter", "aria-hidden": "true" }, el("i", { "data-f": "bar", style: "width:50%" })),
+      two ? el("div", { class: "duel", "aria-hidden": "true" },
+        el("div", { class: "duel-l" }, el("b", {}, initials(team(ents[0]))), el("span", { "data-f": "duel-a" }, "··")),
+        el("div", { class: "duel-r" }, el("span", { "data-f": "duel-b" }, "··"), el("b", {}, initials(team(ents[1]))))) : "",
+      el("div", { class: two ? "meter duel-bar" : "meter", "aria-hidden": "true" }, el("i", { "data-f": "bar", style: "width:50%" })),
       el("div", { class: "stake" }, el("label", { class: "amt" }, amount, el("span", {}, "usdc")), quick(1), quick(5), quick(10)),
       cta,
       el("ol", { class: "steps", "data-f": "steps" }, ...STEPS.map((x) => el("li", {}, x))),
@@ -216,6 +238,20 @@ function paintCard(m: Market) {
     f("pct-yes").textContent = `${Math.round(v.yes * 100)}%`;
     f("pct-no").textContent = `${100 - Math.round(v.yes * 100)}%`;
     f("bar").style.width = `${(v.yes * 100).toFixed(1)}%`;
+    const hist = ticks.get(m.market) ?? [];
+    const last = hist[hist.length - 1];
+    if (last === undefined || Math.abs(v.yes - last) > 1e-6) { hist.push(v.yes); if (hist.length > 40) hist.shift(); ticks.set(m.market, hist); }
+    const big = f("big");
+    const pct = Math.round(v.yes * 100);
+    big.replaceChildren(String(pct), el("small", {}, "%"));
+    if (last !== undefined && Math.round(last * 100) !== pct) { big.classList.remove("up", "down"); void big.offsetWidth; big.classList.add(pct > Math.round(last * 100) ? "up" : "down"); }
+    const d = pct - Math.round(hist[0] * 100);
+    const delta = f("delta");
+    delta.className = `delta ${d > 0 ? "up" : d < 0 ? "down" : ""}`.trim();
+    delta.textContent = d === 0 ? "live" : `${d > 0 ? "▲" : "▼"} ${Math.abs(d)} since open`;
+    const da = card.querySelector<HTMLElement>('[data-f="duel-a"]'), db = card.querySelector<HTMLElement>('[data-f="duel-b"]');
+    if (da && db) { da.textContent = `${pct}%`; db.textContent = `${100 - pct}%`; }
+    drawSpark(card.querySelector<SVGSVGElement>(".spark")!, hist);
   }
   for (const s of ["yes", "no"] as const) {
     const b = f<HTMLButtonElement>(`pick-${s}`);
