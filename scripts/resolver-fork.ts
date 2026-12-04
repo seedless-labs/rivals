@@ -7,7 +7,7 @@
 // Build first: (cd programs/rivals_resolver && cargo build-sbf --arch v0). Run: RIVALS_RPC=http://127.0.0.1:8999 tsx scripts/resolver-fork.ts
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, Transaction, TransactionInstruction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME, NET, RPC, connection, loadKey } from "../src/config.js";
 import { fund, warp } from "../src/fork.js";
@@ -53,7 +53,10 @@ if (!(await conn.getAccountInfo(RESOLVER_PROGRAM))) deployProgram();
 
 // fork state persists between runs: reuse the saved Squads backstop; if the config names another vault
 // (left by an older run), wipe the config on the fork so this run re-inits it.
-const r = existsSync(join(HOME, "squads.fork.json")) ? loadResolver() : await createResolver(bot, checker.publicKey, OWNER);
+// The two forks (8899, 8999) share squads.fork.json: set it aside (kept as .bak) if its multisig is not on this fork.
+const sqFile = join(HOME, "squads.fork.json");
+if (existsSync(sqFile) && !(await conn.getAccountInfo(loadResolver().multisig))) renameSync(sqFile, `${sqFile}.${Date.now()}.bak`);
+const r = existsSync(sqFile) ? loadResolver() : await createResolver(bot, checker.publicKey, OWNER);
 const cfgNow = await conn.getAccountInfo(configPda());
 if (cfgNow && !new PublicKey(cfgNow.data.subarray(8, 40)).equals(r.vault)) {
   await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "surfnet_resetAccount", params: [configPda().toBase58()] }) });

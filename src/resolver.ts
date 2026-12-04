@@ -1,4 +1,5 @@
-// Resolver: a Squads v4 multisig whose vault PDA is the only key a bet vault accepts for resolve.
+// Squads v4 multisig. New markets resolve through rivals_resolver and this vault only decides
+// disputes (the program's backstop); markets listed before it still name this vault as resolver.
 // 2 of 3 must approve (bot, cloud checker, owner) and nothing executes until the 2h time lock passes.
 // Every proposal carries a memo with sha256 of the FPL data it was decided on.
 import * as sq from "@sqds/multisig";

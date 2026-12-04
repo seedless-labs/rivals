@@ -71,3 +71,21 @@ export function decodeClaim(d: Uint8Array): Claim {
     deadline: Number(b.readBigInt64LE(176)), proposedAt: Number(b.readBigInt64LE(184)),
   };
 }
+
+export interface Config { backstop: PublicKey; bond: bigint; windowSecs: number }
+export function decodeConfig(d: Uint8Array): Config {
+  const b = Buffer.from(d);
+  if (b.length !== 56) throw new Error("not a config");
+  return { backstop: new PublicKey(b.subarray(8, 40)), bond: b.readBigUInt64LE(40), windowSecs: Number(b.readBigInt64LE(48)) };
+}
+
+// Any Connection works; typed loosely so node and browser share it.
+type Reader = { getAccountInfo(k: PublicKey): Promise<{ data: Uint8Array } | null> };
+export async function fetchConfig(conn: Reader, program = RESOLVER_PROGRAM): Promise<Config | null> {
+  const a = await conn.getAccountInfo(configPda(program));
+  return a ? decodeConfig(a.data) : null;
+}
+export async function fetchClaim(conn: Reader, betVault: PublicKey, program = RESOLVER_PROGRAM): Promise<Claim | null> {
+  const a = await conn.getAccountInfo(claimPda(betVault, program));
+  return a ? decodeClaim(a.data) : null;
+}
