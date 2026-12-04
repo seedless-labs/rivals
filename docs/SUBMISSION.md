@@ -58,6 +58,10 @@ rivals deploys nothing. it composes three live mainnet programs:
 
 anyone can take the memo hash, pull the same fpl endpoint and check it. time-locked multisig, anyone can check the proof.
 
+### proven in lean
+
+the settle bot's rules are machine-checked in lean 4 on every push (`lean/`). for any order of actions: a resolve happens at most once and never changes, it needs the bot and the checker to each derive the same answer and data hash on their own, it never lands before trading close plus the 2h lock, a bet vault has at most one live proposal, and nothing settles before a resolve. this covers our bot's rules, not the pm-amm or squads programs.
+
 ### tested
 
 all of it ran on a surfpool mainnet fork at $0 before a cent went to mainnet:
