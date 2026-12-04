@@ -16,7 +16,7 @@ export const RPC =
   process.env.RIVALS_RPC ??
   (NET === "fork" ? "http://127.0.0.1:8899" : "https://api.mainnet-beta.solana.com");
 
-export { MEMO, PM_AMM, SQUADS, TXORACLE, USDC } from "./ids.js";
+export { MEMO, PM_AMM, RESOLVER_PROGRAM, SQUADS, TXORACLE, USDC } from "./ids.js";
 
 // Resolver policy: 2 of 3 signers, 2h veto window before any resolve executes.
 export const THRESHOLD = 2;

@@ -30,6 +30,19 @@ mainnet programs only, no custom program deploys.
 
 time-locked multisig, anyone can check the proof.
 
+## our resolver program (new, fork-tested)
+
+`programs/rivals_resolver`, pinocchio, program id `B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S`. new bet vaults name its PDA as the pm-amm resolver, so a market settles without trusting one key:
+
+1. **propose**: anyone posts the result with a bond plus the sha256 of the fpl data. the program checks the vault is a real pm-amm bet vault that it resolves.
+2. **dispute**: anyone who disagrees posts a matching bond inside the window. the claim freezes.
+3. **finalize**: once the window passes undisputed, anyone can call it. the program CPIs pm-amm `resolve_bet_vault`, signing with its PDA, and returns the bond.
+4. **decide**: a disputed claim goes to the squads vault above (2 of 3 + 2h lock) as backstop. whoever was right takes both bonds.
+
+config is set once, and only by the program's upgrade authority. rent comes from the full rent sysvar, because pinocchio 0.12's helper assumes SIMD-0194 and would under-fund accounts on mainnet today.
+
+`npm run fork:resolver` deploys it to the surfpool mainnet fork and runs both paths plus six refusals: init by a stranger, a vault we don't resolve, early finalize, a second claim, finalizing a disputed claim, and decide by a non-backstop. needs `surfpool` on 8999 (`npm run fork:dry`) and `cargo build-sbf --arch v0` in `programs/rivals_resolver` first.
+
 ## proven
 
 the settle bot's rules are modelled in lean 4 (`lean/`) and machine-checked on every push. the model mirrors `src/settle.ts` `step()`, with each guard citing the line it copies. for every state reachable from a fresh bet vault, by any order of actions:

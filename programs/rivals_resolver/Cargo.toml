@@ -1,0 +1,17 @@
+[package]
+name = "rivals_resolver"
+version = "0.1.0"
+edition = "2021"
+description = "Optimistic resolver for pm-AMM bet vaults: post with bond, challenge window, permissionless finalize, Squads backstop"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+pinocchio = "0.12"
+pinocchio-system = "0.7"
+
+[profile.release]
+overflow-checks = true
+

@@ -3,3 +3,6 @@ node_modules
 *.json.key
 .vercel
 dist
+
+# program build output (holds the program keypair: never commit)
+programs/*/target
