@@ -4,11 +4,13 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DRY, HOME, NET, TAG, connection, loadKey } from "../src/config.js";
-import { chainTime, fund, warp } from "../src/fork.js";
+import { chainTime, ensureForkResolver, fund, warp } from "../src/fork.js";
 import { get, members } from "../src/fpl.js";
 import { client, commit, createBetVault, launch, marketName, type MarketSpec } from "../src/markets.js";
 import { createResolver, loadResolver } from "../src/resolver.js";
 import { PublicKey } from "@solana/web3.js";
+import { RESOLVER_PROGRAM } from "../src/ids.js";
+import { fetchConfig, resolverAuthority } from "../src/resolverProgram.js";
 
 const LEAGUE = Number(process.env.LEAGUE), GW = Number(process.env.GW);
 if (!LEAGUE || !GW) throw new Error("set LEAGUE and GW");
@@ -31,6 +33,19 @@ if (r && !(await connection().getAccountInfo(r.multisig))) {
 }
 r ??= await createResolver(bot, loadKey("checker.json").publicKey, OWNER);
 if (NET === "fork" && !DRY) await fund(r.vault, 0, 1);
+
+// New markets resolve through rivals_resolver: its PDA is the resolver pm-AMM checks, the Squads
+// vault above is only its dispute backstop. RIVALS_RESOLVER=squads lists the old way.
+const VIA = process.env.RIVALS_RESOLVER ?? "program";
+if (VIA !== "program" && VIA !== "squads") throw new Error("RIVALS_RESOLVER must be program or squads");
+let resolverKey = r.vault;
+if (VIA === "program") {
+  const cfg = NET === "fork" ? await ensureForkResolver(r.vault) : await fetchConfig(connection());
+  if (!cfg) throw new Error(`rivals_resolver config missing on ${NET}: deploy and init it first`);
+  if (!cfg.backstop.equals(r.vault)) throw new Error(`rivals_resolver backstop ${cfg.backstop.toBase58()} is not this squads vault ${r.vault.toBase58()}`);
+  resolverKey = resolverAuthority();
+  console.log(`resolver rivals_resolver, bond ${Number(cfg.bond) / 1e9} sol, window ${cfg.windowSecs}s, backstop ${r.vault.toBase58()}`);
+}
 
 // Trading closes when FPL's next deadline passes (the gameweek is played out); season races at RACE_GW.
 const { events } = await get<{ events: { id: number; deadline_time: string }[] }>("bootstrap-static/");
@@ -55,7 +70,7 @@ const out = [];
 for (const s of specs) {
   const end = close(s.gw);
   const marketSecs = Math.max(Math.floor(end - now) - COMMIT_SECS, 3600);
-  const v = await createBetVault(c, bot, { name: marketName(s), resolver: r.vault, commitSecs: COMMIT_SECS, marketSecs, minTotal: 2n * SEED, lpBps: 5000 });
+  const v = await createBetVault(c, bot, { name: marketName(s), resolver: resolverKey, commitSecs: COMMIT_SECS, marketSecs, minTotal: 2n * SEED, lpBps: 5000 });
   await commit(c, bot, v.betVault, "yes", SEED);
   await commit(c, bot, v.betVault, "no", SEED);
   out.push({ s, betVault: v.betVault });
@@ -76,7 +91,8 @@ const dir = DRY ? HOME : join(import.meta.dirname, "../web/public");
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, `markets.${TAG}.json`), JSON.stringify({
   net: NET, league: LEAGUE, leagueName: name, gw: GW, created: now,
-  resolver: { multisig: r.multisig.toBase58(), vault: r.vault.toBase58() }, managers, markets,
+  resolver: { multisig: r.multisig.toBase58(), vault: r.vault.toBase58(),
+    ...(VIA === "program" ? { program: RESOLVER_PROGRAM.toBase58(), authority: resolverKey.toBase58() } : {}) }, managers, markets,
 }, null, 2) + "\n");
 console.log(`wrote ${join(dir, `markets.${TAG}.json`)}`);
 if (DRY) {

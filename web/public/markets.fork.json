@@ -3,29 +3,31 @@
   "league": 1757,
   "leagueName": "Solio Analytics",
   "gw": 13,
-  "created": 1796295490,
+  "created": 1796401098,
   "resolver": {
-    "multisig": "H7NDpiEArDPyKwf55mtMH65JejYg1fTEudAUkLTXeSLZ",
-    "vault": "DU79RqRqQ2e4v99WQ8LcTWAjo5aNvNEorSHNriZn7hrS"
+    "multisig": "7yo2SrRLXsCgJ2RL73xJLShegBiQ7jb17wJLN5SaJDFy",
+    "vault": "FGWAdShYJekWxWspNz8wnPQvX2siTixuq7dXWc29EqQp",
+    "program": "B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S",
+    "authority": "dBSZCN8SsSSTVKVqDZLNd7tRvCkJnxWXUJL5PQJuow7"
   },
   "managers": [
     {
       "entry": 77918,
       "team": "ABC",
       "player": "Rob T",
-      "total": 862
+      "total": 865
     },
     {
       "entry": 3333334,
       "team": "Solio Optimized FC",
       "player": "Sertalp Cay",
-      "total": 856
+      "total": 859
     },
     {
       "entry": 3315,
       "team": "Pras United",
       "player": "Pras United",
-      "total": 840
+      "total": 843
     },
     {
       "entry": 124,
@@ -37,7 +39,7 @@
       "entry": 7788,
       "team": "Team?",
       "player": "Geir Magne Flyum",
-      "total": 824
+      "total": 832
     },
     {
       "entry": 1000001,
@@ -67,10 +69,10 @@
         "entry": 77918
       },
       "name": "gw13 top 77918",
-      "betVault": "GzXrKUJrNqnbQj7WX4tgQnm9zCNva9WYzfCdSKt7Ea9C",
-      "market": "97E7XWt6JDjWKA8K64N6RD8HxoJDx6ScsxSVQTSPModB",
-      "yesMint": "GDp8Wn7dP4MkR6oZqKAPCah6oYkB4FMnhKR8KRdnthYi",
-      "noMint": "72tLSEg8WnjrZgDhm1EnGyLTfrYA57kxxXCRP2CQD4SV"
+      "betVault": "DZPERP8RyEgYv93hTgPsuf946bNXe4qjQqiUpckD57Fi",
+      "market": "DqaDYviU1bRRYY6LK1NK3B5pPL6wqWARXLUEYxLkjjpo",
+      "yesMint": "HoGyzF2iQmB5qPT2hWaqiKKWYrDvBjqQ28Y4K5yVo3hu",
+      "noMint": "5iaA3auxXzkSW6Kq73R3FcpM9mfXBjEypgz3bXGXr9TS"
     },
     {
       "spec": {
@@ -81,10 +83,10 @@
         "b": 3333334
       },
       "name": "gw13 77918>3333334",
-      "betVault": "8RehMuSXuKDLEnba9LU9FeggyFTBN4X4QdpPq7FBiuKC",
-      "market": "FoehGY7MVyudZgKQDb3W2n3wDqcWzGCgBZY27oEQGVY5",
-      "yesMint": "E97vMuRh7L2vh9VLXzhp6CHszqxuwaCvHeCEWaDXkKyT",
-      "noMint": "35vSaupQ7V1Tm98TNx1GnYxnx4wGvemjVQAnceDaAmmJ"
+      "betVault": "3iLyVPok5Bd6AmFrMXJygTyLbchggaGrrnQsEkeGf8HL",
+      "market": "BPtQUjfN9CfB4Y7BA7HftZ5JLXRRcw7GotFk2Qzj2u6X",
+      "yesMint": "2Rz8bFcBeDLcZTv7sH5ujUC4JQDv6RWoApAUv9P5T5Ej",
+      "noMint": "7kwTnwrU5VQxdYgz8E2xAc6tcV5ZVJugCkq5avsB1TQY"
     },
     {
       "spec": {
@@ -94,10 +96,10 @@
         "entry": 77918
       },
       "name": "gw13 cap10 77918",
-      "betVault": "BUNj99rCkWNUQgDHBuVULCFUa2GH6VnZSJknYm4ePNho",
-      "market": "D1G3cGr2Q3ieL2vR7exKT1PAy7Lb9239xpg1ZH5yNNY5",
-      "yesMint": "9KBs63QDFjQDPVPttCDvwXoMz3PBZRbwpaFyTKySNvih",
-      "noMint": "52gyNfkcbkjRqxqrDX7twYRHsLadYQH2tJT47P6TLEeP"
+      "betVault": "6PW9ZHSyLcGnakrj1Z2GfBP1ncaVpPU9sFP4YMWrmk3S",
+      "market": "Fz2u2Emw1FhiPnzoHahCvAcunPTNSvkpGS99DZucaqj2",
+      "yesMint": "HCTJjT6bMuVZHq57rovs7vAsuAhpvS2aJyxRtoX6XSjK",
+      "noMint": "3wTHF4KZJJmdkwCF6uUT47kovzy1GeJriuipU5MopUGn"
     },
     {
       "spec": {
@@ -108,10 +110,10 @@
         "b": 77918
       },
       "name": "gw16 total 3333334>77918",
-      "betVault": "1hGFLtLkXprGKfGeUHS3ovWGsgSZy7JXkkRHPdEMxKQ",
-      "market": "38uBPYERPjPNscFuHLuyA37bQTupA9sKSKxDy7f28TfS",
-      "yesMint": "GzBVD9unc8Wt9ZLVz5HjbmpD1ZUiVfqA6x1ySe7bwxFM",
-      "noMint": "8JPKLioamuoqBXpajR5Zq26uH6kENHWkXc4L4Nx5Bknw"
+      "betVault": "DXvjpK9ntLBL4KiKaTE58zTtsUG5svNrt7W3hChkCDAx",
+      "market": "2gboyMTKaUV2SHAyaGx2c8raHKi3W4hUrEKtiAGFENgQ",
+      "yesMint": "CkZBDBvpBTLTv53i2gdhYoXtsqRZzBtqCy7Jj3n8iAU9",
+      "noMint": "7PBH9VA6S5gB24YjRFbxhGboMVz8vVtfYSfPr4oZKuwf"
     }
   ]
 }

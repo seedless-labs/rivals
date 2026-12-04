@@ -1,4 +1,5 @@
-// Resolver: a Squads v4 multisig whose vault PDA is the only key a bet vault accepts for resolve.
+// Squads v4 multisig. New markets resolve through rivals_resolver and this vault only decides
+// disputes (the program's backstop); markets listed before it still name this vault as resolver.
 // 2 of 3 must approve (bot, cloud checker, owner) and nothing executes until the 2h time lock passes.
 // Every proposal carries a memo with sha256 of the FPL data it was decided on.
 import * as sq from "@sqds/multisig";
@@ -11,6 +12,7 @@ import { join } from "node:path";
 import type { PmAmmClient, Side } from "@pm-amm/sdk";
 import { HOME, MEMO, NET, TAG, PM_AMM, SQUADS, THRESHOLD, TIMELOCK_SECS, connection, readJson } from "./config.js";
 import { resolveIx } from "./markets.js";
+import { decideIx } from "./resolverProgram.js";
 
 const { Permission, Permissions } = sq.types;
 const FILE = `squads.${TAG}.json`;
@@ -58,7 +60,9 @@ export async function createResolver(bot: Keypair, checker: PublicKey, owner: Pu
 
 export const evidenceHash = (fplData: Uint8Array | string) => createHash("sha256").update(fplData).digest("hex");
 
-export interface ResolveIntent { betVault: PublicKey; market: PublicKey; side: Side; evidence: string }
+// dispute: set when the market resolves through our program and a claim was disputed. The vault
+// then signs the program's decide instead of calling pm-AMM directly (the program PDA is the resolver).
+export interface ResolveIntent { betVault: PublicKey; market: PublicKey; side: Side; evidence: string; dispute?: { poster: PublicKey; challenger: PublicKey } }
 
 // The exact two instructions the vault will sign: memo, then pm-AMM resolve. Approvers rebuild this independently.
 export async function intentIxs(c: PmAmmClient, r: Resolver, i: ResolveIntent): Promise<TransactionInstruction[]> {
@@ -66,6 +70,7 @@ export async function intentIxs(c: PmAmmClient, r: Resolver, i: ResolveIntent): 
     programId: MEMO, keys: [],
     data: Buffer.from(`rivals:resolve:${i.betVault.toBase58()}:${i.side}:sha256:${i.evidence}`),
   });
+  if (i.dispute) return [memo, decideIx(r.vault, i.betVault, i.market, i.dispute.poster, i.dispute.challenger, i.side)];
   return [memo, await resolveIx(c, r.vault, i.betVault, i.market, i.side)];
 }
 

@@ -1,5 +1,5 @@
 // Settle loop, one market at a time. The chain is the only state: every step re-reads the
-// market, the bet vault and the resolver's proposals, so a restart picks up where it left off
+// market, the bet vault, its rivals_resolver claim and the Squads proposals, so a restart picks up where it left off
 // and never opens a second proposal for a bet vault that already has a live one.
 import * as sq from "@sqds/multisig";
 import { Keypair, PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
@@ -8,7 +8,8 @@ import { USDC, MEMO, SQUADS } from "./ids.js";
 import { client, cu, type MarketSpec } from "./markets.js";
 import { settled } from "./fpl.js";
 import { approve, execute, propose, type ResolveIntent, type Resolver } from "./resolver.js";
-import { CU } from "@pm-amm/sdk";
+import { CU, type PmAmmClient } from "@pm-amm/sdk";
+import { disputeIx, fetchClaim, finalizeIx, proposeIx, resolverAuthority } from "./resolverProgram.js";
 
 export interface Entry { spec: MarketSpec; name: string; betVault: string; market: string }
 export interface Roles { bot?: Keypair; checker?: Keypair } // either may run as its own process
@@ -58,16 +59,19 @@ function derive(role: string, e: Entry) {
   return derived.get(k)!;
 }
 
-const intentOf = (e: Entry, d: { side: "yes" | "no"; evidence: string }): ResolveIntent =>
-  ({ betVault: new PublicKey(e.betVault), market: new PublicKey(e.market), side: d.side, evidence: d.evidence });
+type Answer = { side: "yes" | "no"; evidence: string };
+const intentOf = (e: Entry, d: Answer, dispute?: ResolveIntent["dispute"]): ResolveIntent =>
+  ({ betVault: new PublicKey(e.betVault), market: new PublicKey(e.market), side: d.side, evidence: d.evidence, dispute });
 
 // One move forward for one market. Returns what it did, for the log line.
+// New markets resolve through rivals_resolver (its PDA is the bet vault's resolver); older ones
+// still resolve straight through the Squads vault. The bet vault on chain says which.
 export async function step(r: Resolver, roles: Roles, e: Entry): Promise<string> {
   const me = (roles.bot ?? roles.checker)!;
   const c = client(me);
   const [m, v] = await Promise.all([c.fetchMarket(new PublicKey(e.market)), c.fetchBetVault(new PublicKey(e.betVault))]);
   const pool = m as unknown as { endTs: { toString(): string }; resolved: boolean };
-  const bv = v as unknown as { settled: boolean };
+  const bv = v as unknown as { settled: boolean; resolver: PublicKey };
   if (bv.settled) return "done";
   if (pool.resolved) {
     if (!roles.bot) return "resolved, bot settles";
@@ -77,15 +81,51 @@ export async function step(r: Resolver, roles: Roles, e: Entry): Promise<string>
   }
   const now = await chainNow();
   if (now < Number(pool.endTs.toString())) return "trading open";
+  if (bv.resolver.equals(resolverAuthority())) return programStep(r, roles, e, c, me, now);
+  return squadsStep(r, roles, e, c, now);
+}
 
+// Optimistic path: post the result with a bond, wait out the window, anyone finalizes.
+// Each role re-derives the answer from FPL itself; a claim on the wrong side is disputed,
+// which hands the market to the Squads vault (squadsStep with the dispute set).
+async function programStep(r: Resolver, roles: Roles, e: Entry, c: PmAmmClient, me: Keypair, now: number): Promise<string> {
+  const betVault = new PublicKey(e.betVault), market = new PublicKey(e.market);
+  const claim = await fetchClaim(connection(), betVault);
+  if (!claim) {
+    if (!roles.bot) return "no claim yet";
+    const d = await derive("bot", e);
+    await c.sendIxs([proposeIx(roles.bot.publicKey, betVault, market, d.side, d.evidence)], [roles.bot]);
+    return `posted ${d.side} sha256:${d.evidence.slice(0, 12)}, challenge window open`;
+  }
+  if (claim.status === "finalized") return `finalized ${claim.side}, bot settles`;
+  if (claim.status === "disputed") {
+    return squadsStep(r, roles, e, c, now, { poster: claim.poster, challenger: claim.challenger! });
+  }
+  // pending: every role here checks the claim against its own read of FPL.
+  for (const [role, k] of [["bot", roles.bot], ["checker", roles.checker]] as const) {
+    if (!k) continue;
+    const d = await derive(role, e);
+    if (d.side === claim.side) continue; // same answer; a newer hash of the same data is not worth a bond
+    if (now >= claim.deadline) return `claim says ${claim.side}, fpl says ${d.side}, window closed, ${role} will not finalize`;
+    await client(k).sendIxs([disputeIx(k.publicKey, betVault)], [k]);
+    return `${role} disputed: claim says ${claim.side}, fpl says ${d.side}`;
+  }
+  if (now < claim.deadline) return `claim ${claim.side} checked, window ${claim.deadline - now}s left`;
+  await c.sendIxs([finalizeIx(betVault, market, claim.poster)], [me]);
+  return `finalized ${claim.side}`;
+}
+
+// Squads path: propose, 2 of 3 approve after each rebuilds the answer, 2h time lock, execute.
+// Without a dispute the vault resolves pm-AMM directly (older markets); with one it signs the program's decide.
+async function squadsStep(r: Resolver, roles: Roles, e: Entry, c: PmAmmClient, now: number, dispute?: ResolveIntent["dispute"]): Promise<string> {
   const live = (await proposalsFor(r, e.betVault)).find((p) => LIVE.includes(p.kind));
   if (!live) {
     if (!roles.bot) return "no proposal yet";
     const d = await derive("bot", e);
-    const i = intentOf(e, d);
+    const i = intentOf(e, d, dispute);
     const index = await propose(c, r, roles.bot, i);
     await approve(c, r, roles.bot, index, i);
-    return `proposed #${index} ${d.side} sha256:${d.evidence.slice(0, 12)}`;
+    return `${dispute ? "dispute: " : ""}proposed #${index} ${d.side} sha256:${d.evidence.slice(0, 12)}`;
   }
 
   // Whoever signs next rebuilds the answer itself and only signs if the memo matches it.
@@ -99,13 +139,13 @@ export async function step(r: Resolver, roles: Roles, e: Entry): Promise<string>
     if (roles.bot && !signed(roles.bot)) {
       const d = await mine("bot");
       if (!d) return `#${live.index} does not match fpl, bot will not sign`;
-      await approve(c, r, roles.bot, live.index, intentOf(e, d));
+      await approve(c, r, roles.bot, live.index, intentOf(e, d, dispute));
       return `bot approved #${live.index}`;
     }
     if (roles.checker && !signed(roles.checker)) {
       const d = await mine("checker");
       if (!d) return `#${live.index} does not match fpl, checker will not sign`;
-      await approve(client(roles.checker), r, roles.checker, live.index, intentOf(e, d));
+      await approve(client(roles.checker), r, roles.checker, live.index, intentOf(e, d, dispute));
       return `checker approved #${live.index}`;
     }
     return `#${live.index} waiting on a second signer`;
