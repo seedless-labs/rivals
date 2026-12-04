@@ -4,7 +4,7 @@ import { Buffer } from "buffer";
 (globalThis as { Buffer?: typeof Buffer }).Buffer ??= Buffer;
 import { Connection, PublicKey } from "@solana/web3.js";
 import type { SwapDirection } from "@pm-amm/sdk";
-import { chainNow, explorer, marketView, proposals, readClient, type MarketView, type ProposalView, type Registry } from "./chain.js";
+import { chainNow, claims, explorer, marketView, proposals, readClient, type ClaimView, type MarketView, type ProposalView, type Registry } from "./chain.js";
 import { burner, send, solflare, usdcBalance, type Signer } from "./wallet.js";
 import { swapIxs } from "../src/swap.js";
 import { quote, type PoolState } from "../src/price.js";
@@ -24,6 +24,7 @@ let signer: Signer | null = null;
 let offset = 0; // chain time minus local time, seconds
 const views = new Map<string, MarketView>();
 let props: ProposalView[] = [];
+let claimed = new Map<string, ClaimView>();
 
 const now = () => Math.floor(Date.now() / 1000) + offset;
 
@@ -156,7 +157,10 @@ function drawSpark(svg: SVGSVGElement, pts: number[]) {
   area.setAttribute("d", `${line} L118 44 L2 44 Z`);
 }
 const picked = new Map<string, "yes" | "no">();
-const STEPS = ["trading", "gw done", "proposed", "2 of 3 signed", "settled"];
+const viaProgram = () => !!reg?.resolver.program;
+const STEPS_SQUADS = ["trading", "gw done", "proposed", "2 of 3 signed", "settled"];
+const STEPS_PROGRAM = ["trading", "gw done", "result posted", "challenge window", "settled"];
+const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
 function renderCards() {
   if (!reg) return;
@@ -188,19 +192,30 @@ function renderCards() {
       el("div", { class: two ? "meter duel-bar" : "meter", "aria-hidden": "true" }, el("i", { "data-f": "bar", style: "width:50%" })),
       el("div", { class: "stake" }, el("label", { class: "amt" }, amount, el("span", {}, "usdc")), quick(1), quick(5), quick(10)),
       cta,
-      el("ol", { class: "steps", "data-f": "steps" }, ...STEPS.map((x) => el("li", {}, x))),
+      el("ol", { class: "steps", "data-f": "steps" }, ...(viaProgram() ? STEPS_PROGRAM : STEPS_SQUADS).map((x) => el("li", {}, x))),
       el("div", { class: "status", "data-f": "status" }),
       el("details", { class: "proof" }, el("summary", {}, "proof"), el("div", { class: "kv", "data-f": "proof" })));
   }));
   applyFocus();
 }
 
-// stage 0 trading, 1 gw done, 2 proposed, 3 signed (time lock), 4 settled
+// stage 0 trading, 1 gw done, 2 proposed / result posted, 3 signed (time lock) / challenge window, 4 settled
 function stage(m: Market, v: MarketView | undefined): { i: number; chip: [string, string]; status: string } {
   const p = props.find((x) => x.betVault === m.betVault);
+  const c = claimed.get(m.betVault);
   const t = now();
   if (!v) return { i: 0, chip: ["", "reading"], status: "reading chain…" };
-  if (v.resolved) return { i: 4, chip: ["done", `settled ${v.winner ?? ""}`.trim()], status: `settled: ${v.winner ?? "?"} pays 1 usdc per share` };
+  if (v.resolved) return { i: 4, chip: ["done", `settled ${v.winner ?? ""}`.trim()], status: `settled: ${v.winner ?? "?"} pays 1 usdc per share` + (c?.decidedBy === "backstop" ? ", decided by squads after a challenge" : "") };
+  if (c?.status === "finalized") return { i: 3, chip: ["wait", "settling"], status: `${c.side} final, settling now` };
+  if (c?.status === "pending") {
+    return c.deadline > t
+      ? { i: 3, chip: ["wait", "challenge window"], status: `${c.side} posted by ${short(c.poster)}. anyone can challenge for ${hms(c.deadline - t)}` }
+      : { i: 3, chip: ["wait", "finalizing"], status: `no challenge, ${c.side} finalizing now` };
+  }
+  if (c?.status === "disputed") {
+    const lock = p?.status === "approved" && p.unlocksAt && p.unlocksAt > t ? `, squads signed ${p.side ?? ""}, time lock ends in ${hms(p.unlocksAt - t)}` : p?.status === "active" ? `, squads vote ${p.approvals} of ${p.threshold}` : "";
+    return { i: 3, chip: ["wait", "disputed"], status: `${c.side} challenged by ${short(c.challenger ?? "")}. squads (2 of 3, 2h lock) decides${lock}` };
+  }
   if (p?.status === "approved" && p.unlocksAt) {
     return p.unlocksAt > t
       ? { i: 3, chip: ["wait", "time lock"], status: `2 of 3 signed ${p.side ?? ""}. time lock ends in ${hms(p.unlocksAt - t)}` }
@@ -217,10 +232,14 @@ function proofRows(m: Market): Node[] {
   const link = (href: string, text: string) => el("a", { class: "mono", href, target: "_blank", rel: "noopener" }, text);
   const p = props.find((x) => x.betVault === m.betVault);
   const rows: Node[] = [];
-  if (p?.sha256) rows.push(kv("fpl data sha256", el("span", { class: "mono" }, p.sha256)));
+  const c = claimed.get(m.betVault);
+  const sha = c?.sha256 ?? p?.sha256;
+  if (sha) rows.push(kv("fpl data sha256", el("span", { class: "mono" }, sha)));
+  if (c) rows.push(kv(`result posted by`, link(explorer(c.poster, NET, "address"), short(c.poster))));
   if (m.proofSig) rows.push(kv("txline proof", link(explorer(m.proofSig, NET), `${m.proofSig.slice(0, 16)}…`)));
   rows.push(kv("market account", link(explorer(m.market, NET, "address"), `${m.market.slice(0, 16)}…`)));
-  rows.push(kv("resolver (2 of 3, 2h lock)", link(explorer(reg!.resolver.multisig, NET, "address"), `${reg!.resolver.multisig.slice(0, 16)}…`)));
+  if (reg!.resolver.program) rows.push(kv("resolver program (bond + challenge window)", link(explorer(reg!.resolver.program, NET, "address"), `${reg!.resolver.program.slice(0, 16)}…`)));
+  rows.push(kv(reg!.resolver.program ? "dispute backstop (squads 2 of 3, 2h lock)" : "resolver (2 of 3, 2h lock)", link(explorer(reg!.resolver.multisig, NET, "address"), `${reg!.resolver.multisig.slice(0, 16)}…`)));
   return rows;
 }
 
@@ -282,12 +301,13 @@ async function refresh() {
   try {
     offset = (await chainNow(conn)) - Math.floor(Date.now() / 1000);
     const t = now();
-    const [vs, ps] = await Promise.all([
+    const [vs, ps, cs] = await Promise.all([
       Promise.all(reg.markets.map((m) => marketView(amm, m.market, m.betVault, t).catch(() => null))),
       proposals(conn, reg.resolver.multisig).catch(() => props),
+      reg.resolver.program ? claims(conn, reg.markets.map((m) => m.betVault)).catch(() => claimed) : Promise.resolve(claimed),
     ]);
     vs.forEach((v) => v && views.set(v.market, v));
-    props = ps;
+    props = ps; claimed = cs;
     paint();
   } catch (e) {
     $("league-note").textContent = NET === "fork" ? `rpc ${new URL(RPC).host} unreachable` : "chain read failed, retrying";
