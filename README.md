@@ -1,5 +1,7 @@
 # rivals
 
+[![lean proofs](https://github.com/seedless-labs/rivals/actions/workflows/lean.yml/badge.svg)](https://github.com/seedless-labs/rivals/actions/workflows/lean.yml)
+
 prediction markets on your fpl mini-league. paste a classic league id, get yes/no markets on who tops the gameweek, head-to-heads, captain hauls and the season race.
 
 ## why
@@ -27,6 +29,20 @@ mainnet programs only, no custom program deploys.
 6. the 2h lock is the dispute window. the owner can reject during it.
 
 time-locked multisig, anyone can check the proof.
+
+## proven
+
+the settle bot's rules are modelled in lean 4 (`lean/`) and machine-checked on every push. the model mirrors `src/settle.ts` `step()`, with each guard citing the line it copies. for every state reachable from a fresh bet vault, by any order of actions:
+
+1. **a resolve never changes, and happens at most once.** `resolve_sticky_run`, `resolve_at_most_once`
+2. **both processes agreed.** a market resolves to an answer only if the bot and the checker each derived that exact side and fpl data hash on their own. `resolve_needs_both`
+3. **never early.** a resolve lands no sooner than trading close plus the full time lock. `resolve_after_lock`
+4. **one live proposal.** across every proposal for a bet vault, at most one is not cancelled. `one_live`
+5. **no settle before a resolve.** `settle_after_resolve`
+
+what this does not prove: the pm-amm and squads programs themselves (pricing, payouts, threshold checks). we take those as given. the owner key is modelled as a veto only. ci runs the official `leanprover/lean-action` with an axiom audit, and `lean/Rivals/Axioms.lean` pins each guarantee's axioms with `#guard_msgs`: only lean's three standard ones, no `sorry`.
+
+run it: `cd lean && lake build`
 
 ## tested
 
