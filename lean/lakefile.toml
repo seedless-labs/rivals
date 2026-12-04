@@ -1,5 +1,8 @@
 name = "rivals"
 defaultTargets = ["Rivals"]
 
+[leanOptions]
+linter.missingDocs = true
+
 [[lean_lib]]
 name = "Rivals"

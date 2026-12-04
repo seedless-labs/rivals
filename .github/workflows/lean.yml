@@ -1,19 +1,19 @@
 name: lean proofs
-on: [push, pull_request]
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
 jobs:
-  proofs:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: install elan
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: build the model and proofs
-        working-directory: lean
-        run: lake build
-      - name: no sorry, standard axioms only
-        working-directory: lean
-        run: |
-          lake env lean Check.lean | tee axioms.txt
-          if grep -q sorryAx axioms.txt; then echo "a proof uses sorry"; exit 1; fi
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: "lean"
+          build-args: "--wfail"
+          axiom-audit: true

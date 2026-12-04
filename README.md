@@ -40,7 +40,7 @@ the settle bot's rules are modelled in lean 4 (`lean/`) and machine-checked on e
 4. **one live proposal.** across every proposal for a bet vault, at most one is not cancelled. `one_live`
 5. **no settle before a resolve.** `settle_after_resolve`
 
-what this does not prove: the pm-amm and squads programs themselves (pricing, payouts, threshold checks). we take those as given. the owner key is modelled as a veto only. ci fails on any `sorry`; the proofs use only lean's standard axioms.
+what this does not prove: the pm-amm and squads programs themselves (pricing, payouts, threshold checks). we take those as given. the owner key is modelled as a veto only. ci runs the official `leanprover/lean-action` with an axiom audit, and `lean/Rivals/Axioms.lean` pins each guarantee's axioms with `#guard_msgs`: only lean's three standard ones, no `sorry`.
 
 run it: `cd lean && lake build`
 
