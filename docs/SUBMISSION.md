@@ -60,7 +60,7 @@ anyone can take the memo hash, pull the same fpl endpoint and check it. time-loc
 
 ### proven in lean
 
-the settle bot's rules are machine-checked in lean 4 on every push (`lean/`). for any order of actions: a resolve happens at most once and never changes, it needs the bot and the checker to each derive the same answer and data hash on their own, it never lands before trading close plus the 2h lock, a bet vault has at most one live proposal, and nothing settles before a resolve. this covers our bot's rules, not the pm-amm or squads programs.
+the settle bot's rules are machine-checked in lean 4 on every push (`lean/`). for any order of actions: a resolve happens at most once and never changes, it needs the bot and the checker to each derive the same answer and data hash on their own, it never lands before trading close plus the 2h lock, a bet vault has at most one live proposal, and nothing settles before a resolve. we also checked the two programs underneath, independently and unofficially: squads v4 rebuilds byte for byte from source and its execute rules are proven; pm-amm's resolve-once and bet payouts never exceeding the pool are proven on its source, but its mainnet bytes do not reproduce, so we say so (`docs/EXTERNAL-CHECK.md`).
 
 ### tested
 
