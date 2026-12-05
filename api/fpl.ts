@@ -24,7 +24,8 @@ const json = (status: number, body: unknown, cache = "no-store") =>
 // Node runtime in lhr1: FPL blocks the edge network (403). Bridge the node req/res to the fetch-style handler below.
 import type { IncomingMessage, ServerResponse } from "node:http";
 export default async function node(req: IncomingMessage, res: ServerResponse) {
-  const r = await handler(new Request(`https://x${req.url ?? "/"}`, { method: req.method }));
+  const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? "rivals.seedlesslabs.xyz");
+  const r = await handler(new Request(`https://${host}${req.url ?? "/"}`, { method: req.method }));
   res.statusCode = r.status;
   r.headers.forEach((v, k) => res.setHeader(k, v));
   res.end(Buffer.from(await r.arrayBuffer()));
@@ -44,7 +45,17 @@ async function handler(req: Request): Promise<Response> {
   }
   const target = UPSTREAM + path + (q.size ? `?${q}` : "");
   const up = await fetch(target, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", accept: "application/json, text/plain, */*", "accept-language": "en-GB,en;q=0.9" }, redirect: "manual" });
-  if (!up.ok) return json(up.status === 404 ? 404 : 502, { error: "upstream", status: up.status });
+  if (!up.ok) {
+    // FPL blocks cloud IPs at times (403). Fall back to the snapshot taken from a home connection.
+    const key = (path + (q.size ? `?${q}` : "")).replace(/\/$/, "").replace(/[/?=&]/g, "_") + ".json";
+    const snap = await fetch(`${url.origin}/fpl-snap/${key}`).catch(() => null);
+    if (snap?.ok && (snap.headers.get("content-type") ?? "").includes("json"))
+      return new Response(await snap.text(), {
+        status: 200,
+        headers: { "content-type": "application/json", "cache-control": "public, s-maxage=60", "access-control-allow-origin": "*", "x-fpl-source": "snapshot" },
+      });
+    return json(up.status === 404 ? 404 : 502, { error: "upstream", status: up.status });
+  }
   const body = await up.text();
   if (body.length > 4_000_000) return json(502, { error: "size" });
   return new Response(body, {

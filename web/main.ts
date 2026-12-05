@@ -89,7 +89,7 @@ async function openLeague(id: number) {
   clearTimeout(retry);
   const r = await fetch(`/api/fpl/leagues-classic/${id}/standings/`);
   if (r.status === 503 || r.status === 502) {
-    note.textContent = "fpl is updating the game right now. retrying in 30s…";
+    note.textContent = id === DEMO_LEAGUE ? "fpl is updating the game right now. retrying in 30s…" : `fpl isn't answering our server right now. try the demo league ${DEMO_LEAGUE}, or wait, retrying in 30s…`;
     retry = setTimeout(() => openLeague(id).catch(() => {}), 30_000);
     return;
   }
