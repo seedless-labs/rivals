@@ -4,6 +4,10 @@
 
 prediction markets on your fpl mini-league. paste a classic league id, get yes/no markets on who tops the gameweek, head-to-heads, captain hauls and the season race.
 
+**the guarantee:** a market resolves once and never changes, only after two independent fpl reads agree on the answer and the data hash, and only after a dispute window closes. machine-checked in lean 4 on every push.
+
+**try it free in 60 seconds:** open [rivals.seedlesslabs.xyz](https://rivals.seedlesslabs.xyz), paste any league id, make practice picks. no wallet, no money.
+
 ## why
 
 11m+ people play fpl, and most of them sit in a mini-league with friends. the banter is already there. rivals puts a live price on it: every manager gets a yes price, and it moves as match points land.
@@ -17,9 +21,9 @@ prediction markets on your fpl mini-league. paste a classic league id, get yes/n
 
 ties resolve no, except `gw_top`.
 
-## how it settles
+## how it settles (squads path)
 
-mainnet programs only, no custom program deploys.
+the first design used mainnet programs only. our own resolver program below now sits in front, with this squads vault as its backstop.
 
 1. markets run on pm-amm (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`). stakes in a commitment vault set the launch odds, so the crowd seeds the price.
 2. the only key that can resolve a market is a squads v4 vault: 2 of 3 approvals (bot, checker, owner) and a 2h time lock. no config authority, so members, threshold and lock are frozen at creation.

@@ -2,7 +2,9 @@
 
 Form: 5 steps, short description 280 chars, full description markdown 5000 chars. Deadline 8 Dec 22:00 WAT, our submit Sun 6 Dec 22:00.
 
-Fill after launch: `<MARKET>` (from `web/public/markets.mainnet.json`), `<VIDEO>`, `<RESOLVER>`.
+$0 entry: nothing on mainnet costs us money. Judges try it free (practice picks, no wallet) and see settlement run end to end on a mainnet fork. Mainnet launch is the next step, costed in `docs/DEMO.md`.
+
+Fill before submit: `<VIDEO>`.
 
 ## name
 
@@ -10,101 +12,97 @@ rivals
 
 ## short description (280 max)
 
-prediction markets on your fpl mini-league. paste a league id, trade yes/no on who tops the gameweek. runs on pm-amm, resolves through a 2-of-3 squads vault with a 2h lock, and every resolve carries a hash of the fpl data. time-locked multisig, anyone can check the proof.
+bet on your fpl mini-league. paste a league id, get yes/no markets on who tops the gameweek. a market settles once, only after two independent fpl reads agree and a 2h dispute window closes, proven in lean. try it free now, no wallet.
 
 ## links
 
 - live: https://rivals.seedlesslabs.xyz
 - repo: https://github.com/seedless-labs/rivals
 - demo video: `<VIDEO>`
-- mainnet market: https://solscan.io/account/`<MARKET>`
-- resolver vault: https://solscan.io/account/`<RESOLVER>`
+- resolver program (fork-tested, mainnet next): `B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S`
 
 ## full description (5000 max)
 
 ```markdown
-## rivals: prediction markets on your fpl mini-league
+## rivals: bet on your fpl mini-league, settled by rules nobody can bend
 
 11m+ people play fantasy premier league, and most of them sit in a mini-league with friends. the banter is already there. rivals puts a live price on it.
 
-paste a classic league id. rivals reads the league and opens yes/no markets on it:
+**the guarantee:** a market resolves once and never changes. it resolves only after two separate processes read fpl on their own and agree on the answer and the data hash, and only after a 2h dispute window closes. that is machine-checked in lean 4 on every push, not just tested.
 
-- **gw_top**: does this manager top the league this gameweek (a shared top counts)
+### try it in 60 seconds, free
+
+open rivals.seedlesslabs.xyz, paste any classic league id (or use the demo league), and make practice picks. no wallet, no money. you get the same markets and odds, and your picks settle from fpl's own numbers when the gameweek ends.
+
+### the markets
+
+- **gw_top**: does this manager top the league this gameweek
 - **h2h**: does manager a beat manager b this gameweek, net of transfer hits
 - **captain10**: does the captain score 10+ raw points
 - **season_above**: is manager a above manager b on season points after a set gameweek
 
-prices move as match points land. the league table, live scores and your position sit on one page.
-
-### live on mainnet
-
-rivals.seedlesslabs.xyz runs against solana mainnet. the demo market is a real pm-amm market on a real league, seeded by the bot on both sides. connect a wallet, buy yes or no with usdc, watch the price move.
-
-### no custom programs
-
-rivals deploys nothing. it composes three live mainnet programs:
-
-1. **pm-amm** for the markets. stakes in a commitment vault set the launch odds, so the crowd seeds the price, then the market trades on the amm.
-2. **squads v4** as the only key that can resolve. a 2-of-3 vault (bot, checker, owner) with a 2h time lock and no config authority, so members, threshold and lock are frozen at creation.
-3. **txline** `validate_stat_v4` for match facts, verified onchain against the live program.
-
 ### how a market settles
 
-1. the bot waits until fpl marks the gameweek `finished` and `data_checked`, then takes two reads past the proxy cache. they must hash the same.
-2. it proposes the resolve through squads. the proposal carries a memo with the sha256 of the fpl data it decided on.
-3. the checker, a second process with its own key, rebuilds the transaction from its own fpl reads and byte-matches it. no match, no approval. we tested a forged side: the checker refused it.
-4. 2 of 3 approve. execute is blocked inside the 2h lock. the lock is the dispute window: the owner can reject during it.
-5. after the lock, execute resolves the market and holders claim.
+markets run on pm-amm. the resolver is our own program, `rivals_resolver` (pinocchio), whose PDA is the only key that can resolve a bet vault:
 
-anyone can take the memo hash, pull the same fpl endpoint and check it. time-locked multisig, anyone can check the proof.
+1. **propose**: anyone posts the result with a bond plus the sha256 of the fpl data it used. the program checks the vault is a real pm-amm bet vault it resolves.
+2. **dispute**: anyone who disagrees posts a matching bond inside the window. the claim freezes.
+3. **finalize**: if nobody disputes, anyone calls finalize after the window. the program CPIs pm-amm `resolve_bet_vault`, signing with its PDA, and returns the bond.
+4. **decide**: a disputed claim goes to a 2-of-3 squads v4 vault with a 2h lock as backstop. whoever was right takes both bonds.
 
-### proven in lean
+our settle bot only proposes once fpl marks the gameweek `finished` and `data_checked` and two reads past the cache hash the same. a second process, the checker, rebuilds the result from its own reads and refuses anything that doesn't byte-match. we forged a side to test it: refused.
 
-the settle bot's rules are machine-checked in lean 4 on every push (`lean/`). for any order of actions: a resolve happens at most once and never changes, it needs the bot and the checker to each derive the same answer and data hash on their own, it never lands before trading close plus the 2h lock, a bet vault has at most one live proposal, and nothing settles before a resolve. we also checked the two programs underneath, independently and unofficially: squads v4 rebuilds byte for byte from source and its execute rules are proven; pm-amm's resolve-once and bet payouts never exceeding the pool are proven on its source, but its mainnet bytes do not reproduce, so we say so (`docs/EXTERNAL-CHECK.md`).
+### proven, not just tested
 
-### tested
+lean 4 proofs in `lean/`, checked in ci with an axiom audit (only lean's three standard axioms, no `sorry`). for any order of actions:
 
-all of it ran on a surfpool mainnet fork at $0 before a cent went to mainnet:
+1. a resolve happens at most once and never changes
+2. it needs the bot and the checker to each derive the same side and data hash
+3. it never lands before trading close plus the lock
+4. a bet vault has at most one live proposal
+5. nothing settles before a resolve
+
+we also checked the programs underneath, unofficially: squads v4 rebuilds byte for byte from source and its execute rules are proven; pm-amm's resolve-once and payouts-never-exceed-the-pool are proven on its source, but its mainnet bytes don't reproduce, and we say so (`docs/EXTERNAL-CHECK.md`).
+
+### run against mainnet state, at $0
+
+everything runs on a surfpool fork of solana mainnet with the real pm-amm, squads and txline programs:
 
 - vault, commits, launch, trade, settle and claim on pm-amm
-- the full squads lifecycle: propose, a forged side refused, 2/3 approve, execute blocked inside the lock, execute after it
-- the txline proof against the live mainnet program
-- fpl reads through our edge proxy (fpl blocks most cloud ips, the proxy sends a browser user agent and caches)
-- a costed dry run of the mainnet launch, so the funding ask was measured, not guessed
+- `rivals_resolver` deployed: the undisputed path, the disputed path through squads, and six refusals (stranger init, a vault we don't resolve, early finalize, a second claim, finalizing a disputed claim, decide by a non-backstop)
+- the squads lifecycle: propose, forged side refused, 2/3 approve, execute blocked inside the lock, execute after it
+- txline `validate_stat_v4` match proofs against the live mainnet program
+- a costed dry run of the mainnet launch: one market for under 1 SOL
 
 ### stack
 
-typescript, @solana/web3.js, @pm-amm/sdk, squads v4, anchor client for txline, vite web app, vercel edge proxy for fpl. keys load from disk at runtime, the repo holds none.
+typescript, @solana/web3.js, @pm-amm/sdk, pinocchio (rust) for the resolver, squads v4, lean 4, vite, vercel edge proxy for fpl (fpl blocks most cloud ips). keys load from disk at runtime, the repo holds none.
 
-### what's next
+### next
 
-- one-click "open markets for my league" so any league owner can launch, not just the bot
-- more market kinds: chip usage, transfer hits, bench points
-- a settle feed page that shows every proposal, its hash and the lock countdown
+1. deploy `rivals_resolver` to mainnet and open the first real league market
+2. one-click "open markets for my league" for any league owner
+3. a public settle feed: every claim, its fpl hash and the window countdown
 ```
 
-## demo video script (~2 min, cedar voice)
+## demo video script (~90s, cedar voice)
 
-Record on desktop Chrome at rivals.seedlesslabs.xyz, wallet = test wallet, never the codex wallet seed on screen.
+Record desktop Chrome at rivals.seedlesslabs.xyz plus one terminal. Never show any wallet seed.
 
 | t | screen | voiceover |
 | --- | --- | --- |
-| 0:00 | landing, league 1757 loaded | your fpl mini-league already has the banter. rivals puts a price on it. |
-| 0:10 | paste league id, table fills | paste a league id. rivals reads the table and the live gameweek. |
-| 0:20 | market card, gw top, yes price | every market is yes or no. this one: does the leader top gameweek 14. |
-| 0:35 | connect wallet, buy yes $0.50, price ticks | buy with usdc. the price moves. it's a pm-amm market on mainnet, no custom program. |
-| 0:55 | solscan: market account | here's the market onchain. |
-| 1:05 | settlement panel, resolver vault | who resolves it? a squads vault. two of three keys, a two hour lock. |
-| 1:20 | terminal: settle-fork run, checker refuses forged side | the bot proposes with a hash of the fpl data. the checker rebuilds it from its own reads. a forged side gets refused. |
-| 1:40 | proposal memo with sha256, lock countdown | the lock is the dispute window. anyone can check the hash. |
-| 1:50 | end card: rivals.seedlesslabs.xyz | rivals. time-locked multisig, anyone can check the proof. |
+| 0:00 | landing, demo league loaded | your fpl mini-league already has the banter. rivals puts a price on it. |
+| 0:08 | paste league id, table fills | paste any league id. rivals reads the table and the live gameweek. |
+| 0:18 | practice pick on gw top, price shown | every market is yes or no. try it free, no wallet. |
+| 0:30 | picks list, settled result | the hard part is settling fairly. so a market resolves once, and only when two separate readers agree on the fpl data. |
+| 0:45 | terminal: `npm run fork:resolver`, propose → finalize, then refusals scroll | this is our resolver on a mainnet fork. propose with a bond and a data hash. dispute, or finalize after the window. bad calls get refused. |
+| 1:05 | terminal: settle-fork, checker refuses forged side | we forged a result. the checker refused it. |
+| 1:15 | github: lean ci green, Proofs.lean | and the rules are proven in lean on every push. |
+| 1:25 | end card: rivals.seedlesslabs.xyz | rivals. bet your mates, settled by rules nobody can bend. |
 
-The terminal shot (1:20) comes from `npm run settle-fork` on the fork, recordable today.
+## submit checklist
 
-## after funding, in order
-
-1. `LEAGUE=1757 GW=14 COUNT=1 npm run list:mainnet` (before GW14 first kickoff, 5 Dec 12:30Z)
-2. PR `web/public/markets.mainnet.json`, Vercel ships it
-3. start `settle:mainnet` bot + checker
-4. one real buy from the test wallet, record the video
-5. fill `<MARKET>` `<VIDEO>` `<RESOLVER>` above, flip repo public, submit, reply under the hackathon post
+1. merge this PR
+2. record video, upload unlisted, fill `<VIDEO>`
+3. flip repo public
+4. submit the 5-step form, then reply under the hackathon launch post
