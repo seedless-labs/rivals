@@ -19,6 +19,7 @@ bet on your fpl mini-league. paste a league id, get yes/no markets on who tops t
 - live: https://rivals.seedlesslabs.xyz
 - repo: https://github.com/seedless-labs/rivals
 - demo video: https://rivals.seedlesslabs.xyz/demo.mp4
+- technical video: https://rivals.seedlesslabs.xyz/tech.mp4 (91s: architecture, resolver, dispute path, lean proofs, dependency check)
 - resolver program (fork-tested, mainnet next): `B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S`
 
 ## full description (5000 max)
