@@ -4,7 +4,7 @@ Form: 5 steps, short description 280 chars, full description markdown 5000 chars
 
 $0 entry: nothing on mainnet costs us money. Judges try it free (practice picks, no wallet) and see settlement run end to end on a mainnet fork. Mainnet launch is the next step, costed in `docs/DEMO.md`.
 
-Fill before submit: `<VIDEO>`.
+Video: https://rivals.seedlesslabs.xyz/demo.mp4 (92s, also in `web/public/demo.mp4`).
 
 ## name
 
@@ -18,7 +18,7 @@ bet on your fpl mini-league. paste a league id, get yes/no markets on who tops t
 
 - live: https://rivals.seedlesslabs.xyz
 - repo: https://github.com/seedless-labs/rivals
-- demo video: `<VIDEO>`
+- demo video: https://rivals.seedlesslabs.xyz/demo.mp4
 - resolver program (fork-tested, mainnet next): `B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S`
 
 ## full description (5000 max)
@@ -94,15 +94,15 @@ Record desktop Chrome at rivals.seedlesslabs.xyz plus one terminal. Never show a
 | 0:00 | landing, demo league loaded | your fpl mini-league already has the banter. rivals puts a price on it. |
 | 0:08 | paste league id, table fills | paste any league id. rivals reads the table and the live gameweek. |
 | 0:18 | practice pick on gw top, price shown | every market is yes or no. try it free, no wallet. |
-| 0:30 | picks list, settled result | the hard part is settling fairly. so a market resolves once, and only when two separate readers agree on the fpl data. |
+| 0:30 | how it settles tab | the hard part is settling fairly. so a market resolves once, and only when two separate readers agree on the fpl data. |
 | 0:45 | terminal: `npm run fork:resolver`, propose → finalize, then refusals scroll | this is our resolver on a mainnet fork. propose with a bond and a data hash. dispute, or finalize after the window. bad calls get refused. |
-| 1:05 | terminal: settle-fork, checker refuses forged side | we forged a result. the checker refused it. |
-| 1:15 | github: lean ci green, Proofs.lean | and the rules are proven in lean on every push. |
+| 1:05 | terminal: settle-fork, dispute path | we posted a wrong result. the checker disputed it, and the right side won. |
+| 1:15 | lean ci runs green, what Proofs.lean proves | and the rules are proven in lean on every push. |
 | 1:25 | end card: rivals.seedlesslabs.xyz | rivals. bet your mates, settled by rules nobody can bend. |
 
 ## submit checklist
 
 1. merge this PR
-2. record video, upload unlisted, fill `<VIDEO>`
+2. record video, done, served from the site
 3. flip repo public
 4. submit the 5-step form, then reply under the hackathon launch post
