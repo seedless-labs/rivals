@@ -79,3 +79,7 @@ npm run e2e     # full lifecycle, defaults to RIVALS_NET=fork
 ```
 
 keys live in `~/.rivals`, never in this repo.
+
+## license
+
+MIT, see `LICENSE`.
