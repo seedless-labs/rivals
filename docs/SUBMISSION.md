@@ -4,7 +4,7 @@ Form: 5 steps, short description 280 chars, full description markdown 5000 chars
 
 $0 entry: nothing on mainnet costs us money. Judges try it free (practice picks, no wallet) and see settlement run end to end on a mainnet fork. Mainnet launch is the next step, costed in `docs/DEMO.md`.
 
-Video: https://rivals.seedlesslabs.xyz/demo.mp4 (92s, also in `web/public/demo.mp4`).
+Video: https://rivals.seedlesslabs.xyz/demo.mp4 (55s, captioned, also in `web/public/demo.mp4`).
 
 ## name
 
