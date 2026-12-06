@@ -3,8 +3,8 @@
 // and never opens a second proposal for a bet vault that already has a live one.
 import * as sq from "@sqds/multisig";
 import { Keypair, PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
-import { connection } from "./config.js";
-import { USDC, MEMO, SQUADS } from "./ids.js";
+import { USDC, connection } from "./config.js";
+import { MEMO, SQUADS } from "./ids.js";
 import { client, cu, type MarketSpec } from "./markets.js";
 import { settled } from "./fpl.js";
 import { approve, execute, propose, type ResolveIntent, type Resolver } from "./resolver.js";

@@ -5,18 +5,21 @@ import { Buffer } from "buffer";
 import { Connection, PublicKey } from "@solana/web3.js";
 import type { SwapDirection } from "@pm-amm/sdk";
 import { chainNow, claims, explorer, marketView, proposals, readClient, type ClaimView, type MarketView, type ProposalView, type Registry } from "./chain.js";
-import { burner, send, solflare, usdcBalance, type Signer } from "./wallet.js";
+import { burner, devnetWallet, send, solflare, usdcBalance, type Signer } from "./wallet.js";
+import { usdcFor } from "../src/ids.js";
 import { swapIxs } from "../src/swap.js";
 import { quote, type PoolState } from "../src/price.js";
 import { renderPractice } from "./practice.js";
 
 const qs = new URLSearchParams(location.search);
-const NET = (qs.get("net") ?? import.meta.env.VITE_NET ?? "fork") === "mainnet" ? "mainnet" : "fork";
-const RPC = qs.get("rpc") ?? import.meta.env.VITE_RPC ?? (NET === "fork" ? "http://127.0.0.1:8899" : "https://api.mainnet-beta.solana.com");
+const NET_RAW = qs.get("net") ?? import.meta.env.VITE_NET ?? "fork";
+const NET: "fork" | "devnet" | "mainnet" = NET_RAW === "mainnet" || NET_RAW === "devnet" ? NET_RAW : "fork";
+const USDC_NET = usdcFor(NET);
+const RPC = qs.get("rpc") ?? import.meta.env.VITE_RPC ?? (NET === "fork" ? "http://127.0.0.1:8899" : NET === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com");
 const SLIPPAGE = 0.95; // trade fails rather than fill under 95% of the quoted output
 
 const conn = new Connection(RPC, "confirmed");
-const amm = readClient(conn);
+const amm = readClient(conn, USDC_NET);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 let reg: Registry | null = null;
@@ -317,7 +320,7 @@ async function refresh() {
 
 // ---- trading ----
 async function trade(market: string, dir: SwapDirection, usdc: number, btn: HTMLButtonElement) {
-  if (!signer) { toast(NET === "fork" ? "connect solflare or use a test wallet first" : "connect solflare first"); return; }
+  if (!signer) { toast(NET === "mainnet" ? "connect solflare first" : "connect solflare or use a test wallet first"); return; }
   if (!Number.isFinite(usdc) || usdc <= 0 || usdc > 1000) { toast("amount between 0 and 1000 usdc"); return; }
   btn.disabled = true;
   btn.dataset.busy = "1";
@@ -326,7 +329,7 @@ async function trade(market: string, dir: SwapDirection, usdc: number, btn: HTML
     const pool = (await amm.fetchMarket(new PublicKey(market))) as unknown as PoolState;
     const est = quote(pool, now(), raw, dir === "usdcToYes" ? "yes" : "no");
     const minOut = Math.floor(est.output * SLIPPAGE);
-    const sig = await send(conn, signer, await swapIxs(amm, signer.publicKey, new PublicKey(market), dir, BigInt(raw), minOut));
+    const sig = await send(conn, signer, await swapIxs(amm, signer.publicKey, new PublicKey(market), dir, BigInt(raw), minOut, USDC_NET));
     toast(`bought ~${(est.output / 1e6).toFixed(2)} ${dir === "usdcToYes" ? "yes" : "no"}`, explorer(sig, NET));
     await Promise.all([refresh(), showWho()]);
   } catch (e) {
@@ -337,8 +340,8 @@ async function trade(market: string, dir: SwapDirection, usdc: number, btn: HTML
 async function showWho() {
   if (!signer) return;
   const k = signer.publicKey.toBase58();
-  const bal = await usdcBalance(conn, signer.publicKey).catch(() => NaN);
-  $("who").textContent = `${signer.kind === "burner" ? "test wallet " : ""}${k.slice(0, 4)}…${k.slice(-4)} · ${Number.isNaN(bal) ? "?" : bal.toFixed(2)} usdc`;
+  const bal = await usdcBalance(conn, signer.publicKey, USDC_NET).catch(() => NaN);
+  $("who").textContent = `${signer.kind === "burner" ? "test wallet " : ""}${k.slice(0, 4)}…${k.slice(-4)} · ${Number.isNaN(bal) ? "?" : bal.toFixed(2)} ${NET === "devnet" ? "test usdc" : "usdc"}`;
 }
 
 async function connect(make: () => Promise<Signer>) {
@@ -349,12 +352,12 @@ async function connect(make: () => Promise<Signer>) {
 // ---- boot ----
 async function boot() {
   const host = new URL(RPC).host;
-  $("net").textContent = NET === "fork" ? `fork · ${host}` : `mainnet · ${host}`;
+  $("net").textContent = `${NET} · ${host}`;
   $("connect").addEventListener("click", () => connect(solflare));
-  if (NET === "fork") {
+  if (NET === "fork" || NET === "devnet") {
     const b = $<HTMLButtonElement>("burner");
     b.hidden = false;
-    b.addEventListener("click", () => connect(() => burner(RPC)));
+    b.addEventListener("click", () => connect(() => (NET === "devnet" ? devnetWallet() : burner(RPC))));
   }
   $("league-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -362,6 +365,17 @@ async function boot() {
     if (!Number.isSafeInteger(id) || id <= 0) { $("league-note").textContent = "a league id is the number in the fpl league url"; return; }
     openLeague(id).catch((err) => ($("league-note").textContent = `could not load league: ${(err as Error).message}`));
   });
+
+  fetch(`/traction.${NET}.json`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((t: null | { at: string; trades: number; volume_usdc: number; fees_usdc: number; wallets: { external: number; ours: number }; recent: { sig: string }[] }) => {
+    if (!t || !t.trades) return;
+    const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    $("lv-trades").textContent = fmt(t.trades); $("lv-vol").textContent = fmt(t.volume_usdc); $("lv-fees").textContent = fmt(t.fees_usdc);
+    $("lv-ext").textContent = fmt(t.wallets.external); $("lv-ours").textContent = fmt(t.wallets.ours);
+    $("live-net").textContent = NET === "devnet" ? "live on solana devnet, test usdc" : `live on solana ${NET}`;
+    const last = t.recent[0]?.sig;
+    $("lv-note").innerHTML = `read from the chain ${new Date(t.at).toUTCString().slice(5, 22)} utc. every trade is a real pm-amm swap you can open on solscan${last ? `: <a href="https://solscan.io/tx/${last}${NET === "devnet" ? "?cluster=devnet" : ""}" target="_blank" rel="noopener">latest trade</a>` : ""}.`;
+    $("live").hidden = false;
+  }).catch(() => {});
 
   try {
     const r = await fetch(`/markets.${NET}.json`, { cache: "no-store" });

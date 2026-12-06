@@ -215,6 +215,7 @@
   #toast { display:none; position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:13px; z-index:10; }
   #toast a { color:var(--bg); }
 
+  .live { padding:28px 0 8px; } .live-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; } .live-row b { display:block; font:600 32px/1 var(--head); letter-spacing:-.03em; } .live-row span { font-size:13px; opacity:.7; } @media (max-width:900px) { .live-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width:900px) { .hero { grid-template-columns:1fr; gap:32px; } .layout { grid-template-columns:1fr; } .standings { position:static; } .how ol { grid-template-columns:1fr; gap:20px; } }
   @media (max-width:560px) { .acct { gap:6px; } #burner { display:none; } .btn-ghost, .btn-lime { white-space:nowrap; } .btn-ghost, .btn-lime { padding:0 10px; font-size:12px; } .find button { padding:0 14px; } .subnav .wrap { gap:20px; } .wrap { padding:0 18px; } .band { padding:48px 0 32px; } .who, .pill { display:none; } .grid { grid-template-columns:1fr; } .price .big { font-size:48px; } }
   @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
@@ -230,8 +231,8 @@
   <div class="band"><div class="wrap hero">
     <div>
       <p class="eyebrow" id="eyebrow">for fantasy premier league players</p>
-      <h1 id="league-name">call it before your mates do.</h1>
-      <p class="sub" id="hero-sub">you and your friends already play fantasy football in a private league. rivals lets you back your guess on what happens in it each week, like who finishes top. guess right and you get paid. try it free first: any league works, no wallet needed.</p>
+      <h1 id="league-name">markets that settle themselves.</h1>
+      <p class="sub" id="hero-sub">a prediction market can only list what someone is trusted to settle, so only the big questions get one. rivals settles from public data with no single resolver: two separate reads must agree, a bonded dispute window runs, and the rules are proven in lean. first up: your fpl mini-league, live on the pm-amm. tap "use a test wallet" and trade in 30 seconds, or make free practice picks.</p>
     </div>
     <div>
       <form class="find" id="league-form">
@@ -241,6 +242,17 @@
       <p class="find-note" id="league-note"></p>
     </div>
   </div></div>
+  <section class="wrap live" id="live" hidden aria-label="on-chain numbers">
+    <p class="eyebrow" id="live-net">live on-chain</p>
+    <div class="live-row">
+      <div><b id="lv-trades">0</b><span>trades on the pm-amm</span></div>
+      <div><b id="lv-vol">0</b><span>usdc volume</span></div>
+      <div><b id="lv-fees">0</b><span>usdc fees paid</span></div>
+      <div><b id="lv-ext">0</b><span>outside wallets</span></div>
+      <div><b id="lv-ours">0</b><span>our market-maker wallets</span></div>
+    </div>
+    <p class="find-note" id="lv-note"></p>
+  </section>
   <section class="wrap plain" aria-label="how rivals works">
   <ol>
     <li><b>1. find your league</b><span>type your league number. you'll find it in the fpl app under leagues.</span></li>

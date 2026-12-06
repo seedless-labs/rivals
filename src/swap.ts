@@ -4,8 +4,8 @@ import { createAssociatedTokenAccountIdempotentInstruction as ata, getAssociated
 import { CU, type PmAmmClient, type SwapDirection } from "@pm-amm/sdk";
 import { USDC } from "./ids.js";
 
-export async function swapIxs(c: PmAmmClient, who: PublicKey, market: PublicKey, direction: SwapDirection, amountIn: bigint, minOutput = 0): Promise<TransactionInstruction[]> {
-  const ix = await c.ix.swap({ signer: who, market, direction, amountIn, minOutput, collateralMint: USDC });
+export async function swapIxs(c: PmAmmClient, who: PublicKey, market: PublicKey, direction: SwapDirection, amountIn: bigint, minOutput = 0, collateral: PublicKey = USDC): Promise<TransactionInstruction[]> {
+  const ix = await c.ix.swap({ signer: who, market, direction, amountIn, minOutput, collateralMint: collateral });
   // Swap expects the outcome token accounts to exist; create both, no-op if present.
   const opens = [c.yesMint(market), c.noMint(market)].map((mint) =>
     ata(who, getAssociatedTokenAddressSync(mint, who), who, mint));

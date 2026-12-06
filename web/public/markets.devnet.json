@@ -1,0 +1,119 @@
+{
+  "net": "devnet",
+  "league": 1757,
+  "leagueName": "Solio Analytics",
+  "gw": 14,
+  "created": 1796559100,
+  "resolver": {
+    "multisig": "8QK9Y2s2jF1yA8yDsWT23RABgGAuhf2BHzTjNDuKK24n",
+    "vault": "2ayKZZdjfqyNpM2DJZJ7eZCNDmJKrneRuq6JKzKqrSRS",
+    "program": "B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S",
+    "authority": "dBSZCN8SsSSTVKVqDZLNd7tRvCkJnxWXUJL5PQJuow7"
+  },
+  "managers": [
+    {
+      "entry": 77918,
+      "team": "ABC",
+      "player": "Rob T",
+      "total": 926
+    },
+    {
+      "entry": 3315,
+      "team": "Pras United",
+      "player": "Pras United",
+      "total": 893
+    },
+    {
+      "entry": 3333334,
+      "team": "Solio Optimized FC",
+      "player": "Sertalp Cay",
+      "total": 889
+    },
+    {
+      "entry": 7788,
+      "team": "Team?",
+      "player": "Geir Magne Flyum",
+      "total": 882
+    },
+    {
+      "entry": 124,
+      "team": "JC Milan",
+      "player": "Jonny Currie",
+      "total": 876
+    },
+    {
+      "entry": 1000001,
+      "team": "Virgil van Pike",
+      "player": "James Palmer",
+      "total": 855
+    },
+    {
+      "entry": 2843,
+      "team": "Guinness FC",
+      "player": "Jørgen Gjærum",
+      "total": 847
+    },
+    {
+      "entry": 1,
+      "team": "Solio Moose",
+      "player": "Chris Musson",
+      "total": 807
+    }
+  ],
+  "markets": [
+    {
+      "spec": {
+        "kind": "gw_top",
+        "league": 1757,
+        "gw": 14,
+        "entry": 77918
+      },
+      "name": "gw14 top 77918",
+      "betVault": "3WfYdpUwArk4BavFuxX4wW1yBUVAGv5jVNDhr6Pvwf6L",
+      "market": "13SQtTs2CWuVcYwarnwhan1JUeRM7bNfXW5ZZsxwnvif",
+      "yesMint": "5zWeQPcobHugFVc3Y5LGAEye46qoF4iJzn5JZZyXG2WW",
+      "noMint": "DpMKJJVixfT74GNn26FFGhhMoJRuSHJmCxzHBqDGSACG"
+    },
+    {
+      "spec": {
+        "kind": "h2h",
+        "league": 1757,
+        "gw": 14,
+        "a": 77918,
+        "b": 3315
+      },
+      "name": "gw14 77918>3315",
+      "betVault": "EqPGq12BqukwUHaSwt2tyxi6rV5gE6gCZ9EKipv4jVva",
+      "market": "1f2BsBaynCo2uYNSvELQ1aFV5kJmNWHbaprPC4DCYWe",
+      "yesMint": "Fgp3RufE1mK5orLWhHyjewbyYR9TBeT17cRJUUjD52SN",
+      "noMint": "AjYZqLN3wGvmxtD5H4KMHdAHrKabmxNoEXJ12G1guU1F"
+    },
+    {
+      "spec": {
+        "kind": "captain10",
+        "league": 1757,
+        "gw": 14,
+        "entry": 77918
+      },
+      "name": "gw14 cap10 77918",
+      "betVault": "Hxas4QG5RyogP7QgpdYzBco9DQBdVgbXCkP5Y6RKgA13",
+      "market": "GQfZ9i8ijsJSAuUL3VpNYtsn9qgkcH47WpwGY6mJSgVw",
+      "yesMint": "5rvTQSysFt6EJHCLCxuszbVA1S54giLc4NWx6A72NAmx",
+      "noMint": "E62NUauJCsFpkA36d8KsxhdyK6KmLHXgatwjcbjxCqaH"
+    },
+    {
+      "spec": {
+        "kind": "season_above",
+        "league": 1757,
+        "gw": 17,
+        "a": 3315,
+        "b": 77918
+      },
+      "name": "gw17 total 3315>77918",
+      "betVault": "47btVoP68fBJcrjwBLCaGTVtqMYM1413ccjnhbTVALUM",
+      "market": "4zwpu3efgEdteF3EJxUaQbTm4nx8ibxwpgBa4v4p6Pgi",
+      "yesMint": "Cn7ifCze96HuNogYCQMmsgNLtigpKWg7DZmeYHdPUDoy",
+      "noMint": "GtBkYG9PG66KLnzEnr2PV6K9332sK4tJHx1CZss3VHGh"
+    }
+  ]
+}

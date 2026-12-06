@@ -11,11 +11,12 @@ import { createResolver, loadResolver } from "../src/resolver.js";
 import { PublicKey } from "@solana/web3.js";
 import { RESOLVER_PROGRAM } from "../src/ids.js";
 import { fetchConfig, resolverAuthority } from "../src/resolverProgram.js";
+import { ensureDevnetResolver } from "../src/devnet.js";
 
 const LEAGUE = Number(process.env.LEAGUE), GW = Number(process.env.GW);
 if (!LEAGUE || !GW) throw new Error("set LEAGUE and GW");
 if (NET === "mainnet" && process.env.RIVALS_CONFIRM !== "yes") throw new Error("mainnet spends real usdc: set RIVALS_CONFIRM=yes");
-const SEED = BigInt(Math.round(Number(process.env.SEED_USDC ?? (NET === "fork" ? 5 : 1)) * 1e6)); // per side
+const SEED = BigInt(Math.round(Number(process.env.SEED_USDC ?? (NET === "fork" ? 5 : NET === "devnet" ? 100 : 1)) * 1e6)); // per side
 const OWNER = new PublicKey("HPtqBBt73sS6HSCY585juCkvUFMbGuUn7PmYSoVrPWqP");
 const COMMIT_SECS = 60;
 
@@ -40,7 +41,7 @@ const VIA = process.env.RIVALS_RESOLVER ?? "program";
 if (VIA !== "program" && VIA !== "squads") throw new Error("RIVALS_RESOLVER must be program or squads");
 let resolverKey = r.vault;
 if (VIA === "program") {
-  const cfg = NET === "fork" ? await ensureForkResolver(r.vault) : await fetchConfig(connection());
+  const cfg = NET === "fork" ? await ensureForkResolver(r.vault) : NET === "devnet" ? await ensureDevnetResolver(r.vault) : await fetchConfig(connection());
   if (!cfg) throw new Error(`rivals_resolver config missing on ${NET}: deploy and init it first`);
   if (!cfg.backstop.equals(r.vault)) throw new Error(`rivals_resolver backstop ${cfg.backstop.toBase58()} is not this squads vault ${r.vault.toBase58()}`);
   resolverKey = resolverAuthority();

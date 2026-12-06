@@ -1,0 +1,183 @@
+{
+  "net": "devnet",
+  "at": "2026-12-06T12:26:59.630Z",
+  "trades": 99,
+  "volume_usdc": 1056.45,
+  "fees_usdc": 21.1443,
+  "wallets": {
+    "external": 0,
+    "ours": 26
+  },
+  "markets": [
+    {
+      "market": "13SQtTs2CWuVcYwarnwhan1JUeRM7bNfXW5ZZsxwnvif",
+      "name": "gw14 top 77918",
+      "trades": 21,
+      "volume_usdc": 184.26,
+      "fees_usdc": 3.6852
+    },
+    {
+      "market": "1f2BsBaynCo2uYNSvELQ1aFV5kJmNWHbaprPC4DCYWe",
+      "name": "gw14 77918>3315",
+      "trades": 30,
+      "volume_usdc": 329.58,
+      "fees_usdc": 6.5998
+    },
+    {
+      "market": "GQfZ9i8ijsJSAuUL3VpNYtsn9qgkcH47WpwGY6mJSgVw",
+      "name": "gw14 cap10 77918",
+      "trades": 13,
+      "volume_usdc": 116.31,
+      "fees_usdc": 2.3262
+    },
+    {
+      "market": "4zwpu3efgEdteF3EJxUaQbTm4nx8ibxwpgBa4v4p6Pgi",
+      "name": "gw17 total 3315>77918",
+      "trades": 35,
+      "volume_usdc": 426.3,
+      "fees_usdc": 8.5332
+    }
+  ],
+  "recent": [
+    {
+      "sig": "2xNzvvgA7Wigi8xWNtVXkYidWSVwFscDxbmf5eVt4gPTrocUz6BaRxxuGkuUigYMVqDu5yDYXRLt15N5ZVaa74Ja",
+      "t": 1796559842,
+      "market": "gw14 top 77918",
+      "usdc": 5.04,
+      "external": false
+    },
+    {
+      "sig": "2oDyY6XL8fQSeyf5iybMPZFNB7xdBJ6GJLgYCCLMba5tfks9i6w83nLkx8opJNLfuA22NeuHepHBj7m5nFV5vbUa",
+      "t": 1796559839,
+      "market": "gw17 total 3315>77918",
+      "usdc": 7.23,
+      "external": false
+    },
+    {
+      "sig": "3yyBnvkvSXSNJ1DHTck85Hesd6EW8374dw8vGciDHvAmvDzmtQNtghy2oBE3RSSZrr5gLPJBXgHCvZ14VqrxksYu",
+      "t": 1796559837,
+      "market": "gw14 top 77918",
+      "usdc": 18.58,
+      "external": false
+    },
+    {
+      "sig": "2vbUBDNsWaTVR6jHkr67ocxVinCqifkEL8e2LJ9btNyiZgpjUh1RAfGbxYypjbXD25fiaRZ4aHX19gc6ZVU4FVHt",
+      "t": 1796559835,
+      "market": "gw17 total 3315>77918",
+      "usdc": 13.02,
+      "external": false
+    },
+    {
+      "sig": "22dRRf7g3o8nkToxdeK1XiysX9mVsMxme2j7cvHGZJ3fFK1AoKZdX84SHzp7ucJQWG9uPWCnU7zTGeRzKr3kpLX2",
+      "t": 1796559832,
+      "market": "gw17 total 3315>77918",
+      "usdc": 12.94,
+      "external": false
+    },
+    {
+      "sig": "1cEvqqBndKbfhG2UBeAk7668iPf2nVD5WYgb4RGGcGQdB8RPzoBjbvY3hR3fXqjL5NDfE6T9hU4PRV1xzcxzEPy",
+      "t": 1796559829,
+      "market": "gw14 77918>3315",
+      "usdc": 4.8,
+      "external": false
+    },
+    {
+      "sig": "2Ai1AjbCJVZBtsFW2Xg8nxVXDvsegspVEyy1kNWCirfL7prd5UQ7GscZyKDGE4bRe3UxsSYqZ1agDnzRV2ZKfpYK",
+      "t": 1796559827,
+      "market": "gw17 total 3315>77918",
+      "usdc": 19.3,
+      "external": false
+    },
+    {
+      "sig": "34KPmFpRhLyxyGxDudHLpXjffwiPFXAQFib6RvswUtPD4uxTfPDLe2h2KnNW97FdAipEnsZpF472EroRhAjLREfj",
+      "t": 1796559825,
+      "market": "gw14 top 77918",
+      "usdc": 14.42,
+      "external": false
+    },
+    {
+      "sig": "5EPsdFwmt7ZLY1FN8VjY6tCx1LzmKzpbLsHbaw527quSUh26JPxUqL8JeHVfetXjRrXu33KxCEd4LuGJD5eS4i1Z",
+      "t": 1796559822,
+      "market": "gw17 total 3315>77918",
+      "usdc": 11.58,
+      "external": false
+    },
+    {
+      "sig": "3hXb6e9iE4d5tg5ij34vK6gDVHVDXU4bTQRxbwZjcZrGH5RT7QhJthCTgbAXQG33pnxCAoJQErU8qVzi7SxfWLpu",
+      "t": 1796559819,
+      "market": "gw14 77918>3315",
+      "usdc": 12.38,
+      "external": false
+    },
+    {
+      "sig": "2DYACg71SpAdWaYR56dAybCCptQFoKUvSRyhP4bzk5f6WETHxt7gK5ThNYts26LSWTVat3DrsUQKWED7tPT76Fjc",
+      "t": 1796559816,
+      "market": "gw14 77918>3315",
+      "usdc": 12.41,
+      "external": false
+    },
+    {
+      "sig": "MDarAWTsKmVrDyy6Kgmrk954n2L7hPErX1pLuSkcXNQ1MvzCQwtp7scq83ncCb62ctmZuXQj16WZTjkmEBb9V1q",
+      "t": 1796559814,
+      "market": "gw14 top 77918",
+      "usdc": 12.13,
+      "external": false
+    },
+    {
+      "sig": "5MnyZTDvApTejA3McNGh3kpUpzwAUt4mQJHwX77rUw1Mfrbw8jgyvX8Qs35y2YAW2YainHAVbp5u1KqH6fACbqjZ",
+      "t": 1796559809,
+      "market": "gw14 77918>3315",
+      "usdc": 17.43,
+      "external": false
+    },
+    {
+      "sig": "FrmY8Ze52JSzjsQ3b6m96LSSNrfFazJA8ktnWZHN4ukVc1MNdesDzNrGrCHS32ASjt1pPBjW4vWx8tehDgLBtCz",
+      "t": 1796559807,
+      "market": "gw14 77918>3315",
+      "usdc": 3.72,
+      "external": false
+    },
+    {
+      "sig": "5xrUraW6uvLHxArynmKm4A7rFPWpUJDaapsebnMvDgRLb95bdBtuXxnCG57huDo3QPFQ4mhn8vzAmeYYS7EfWi24",
+      "t": 1796559804,
+      "market": "gw17 total 3315>77918",
+      "usdc": 13.12,
+      "external": false
+    },
+    {
+      "sig": "QPDrbzLgb6H4UmrzH22B4aEtZZPF2DKgzw2vLwT4Npn7Fpfw7PZBMQmmedrBgtRtgFZwWj4pB5eTVfYnx5sgu4J",
+      "t": 1796559803,
+      "market": "gw14 77918>3315",
+      "usdc": 3.52,
+      "external": false
+    },
+    {
+      "sig": "dXeMUD5bvMXPvwrRhcykhCd7J9GeFquv33fDkoWugyMRYHRGU5dQpunRfBCAHnc8sZMqVwAC4QGxLRPLzFCMzS5",
+      "t": 1796559801,
+      "market": "gw14 top 77918",
+      "usdc": 17.47,
+      "external": false
+    },
+    {
+      "sig": "z48nWcv7yt59zdjZpWsvgvFHs7NCyCBRVE1pTrQu1JwhHZJs5wSD97PvNCmmtpv3QxhEiHNRnmCkojCzzPKcAMk",
+      "t": 1796559797,
+      "market": "gw17 total 3315>77918",
+      "usdc": 7.1,
+      "external": false
+    },
+    {
+      "sig": "4rsWXpie7hCtVJpaA6PeWAokTpP9HLGQ5dCBfjJw9eR7jmMkvgrLYa2se7Nk2i7YyR4sVBsqJ7GkwKPQTyc4hz8W",
+      "t": 1796559794,
+      "market": "gw17 total 3315>77918",
+      "usdc": 10.76,
+      "external": false
+    },
+    {
+      "sig": "29oMCNv7AztEzJaGbvG44oBCzEJfLzqc8Lws9vLcWMBacC2fwRcxaCqEyctEcWTdKeuVXDiyWWxTT3HPimnS5vfk",
+      "t": 1796559791,
+      "market": "gw17 total 3315>77918",
+      "usdc": 17.97,
+      "external": false
+    }
+  ]
+}

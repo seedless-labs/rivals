@@ -6,3 +6,4 @@ dist
 
 # program build output (holds the program keypair: never commit)
 programs/*/target
+.vite/
