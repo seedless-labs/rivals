@@ -7,7 +7,7 @@ import type { SwapDirection } from "@pm-amm/sdk";
 import { chainNow, claims, explorer, marketView, proposals, readClient, type ClaimView, type MarketView, type ProposalView, type Registry } from "./chain.js";
 import { burner, devnetWallet, send, solflare, usdcBalance, type Signer } from "./wallet.js";
 import { usdcFor } from "../src/ids.js";
-import { swapIxs } from "../src/swap.js";
+import { simulatedOut, swapIxs } from "../src/swap.js";
 import { quote, type PoolState } from "../src/price.js";
 import { renderPractice } from "./practice.js";
 
@@ -16,7 +16,7 @@ const NET_RAW = qs.get("net") ?? import.meta.env.VITE_NET ?? "fork";
 const NET: "fork" | "devnet" | "mainnet" = NET_RAW === "mainnet" || NET_RAW === "devnet" ? NET_RAW : "fork";
 const USDC_NET = usdcFor(NET);
 const RPC = qs.get("rpc") ?? import.meta.env.VITE_RPC ?? (NET === "fork" ? "http://127.0.0.1:8899" : NET === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com");
-const SLIPPAGE = 0.95; // trade fails rather than fill under 95% of the quoted output
+const SLIPPAGE = 0.95; // trade fails rather than fill under 95% of the simulated fill
 
 const conn = new Connection(RPC, "confirmed");
 const amm = readClient(conn, USDC_NET);
@@ -326,11 +326,10 @@ async function trade(market: string, dir: SwapDirection, usdc: number, btn: HTML
   btn.dataset.busy = "1";
   try {
     const raw = Math.round(usdc * 1e6);
-    const pool = (await amm.fetchMarket(new PublicKey(market))) as unknown as PoolState;
-    const est = quote(pool, now(), raw, dir === "usdcToYes" ? "yes" : "no");
-    const minOut = Math.floor(est.output * SLIPPAGE);
+    const fill = await simulatedOut(amm, conn, signer.publicKey, new PublicKey(market), dir, BigInt(raw), USDC_NET);
+    const minOut = Math.floor(fill * SLIPPAGE);
     const sig = await send(conn, signer, await swapIxs(amm, signer.publicKey, new PublicKey(market), dir, BigInt(raw), minOut, USDC_NET));
-    toast(`bought ~${(est.output / 1e6).toFixed(2)} ${dir === "usdcToYes" ? "yes" : "no"}`, explorer(sig, NET));
+    toast(`bought ~${(fill / 1e6).toFixed(2)} ${dir === "usdcToYes" ? "yes" : "no"}`, explorer(sig, NET));
     await Promise.all([refresh(), showWho()]);
   } catch (e) {
     toast(`trade failed: ${(e as Error).message.slice(0, 140)}`);
