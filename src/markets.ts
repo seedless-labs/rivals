@@ -69,7 +69,7 @@ export async function launch(c: PmAmmClient, payer: Keypair, betVault: PublicKey
 }
 
 export async function trade(c: PmAmmClient, who: Keypair, market: PublicKey, direction: SwapDirection, amountIn: bigint) {
-  return c.sendIxs(await swapIxs(c, who.publicKey, market, direction, amountIn), [who]);
+  return c.sendIxs(await swapIxs(c, who.publicKey, market, direction, amountIn, 0, USDC), [who]);
 }
 
 // Built here, signed by the Squads vault (see resolver.ts). Never sent directly.

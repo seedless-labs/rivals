@@ -2,15 +2,25 @@
 
 [![lean proofs](https://github.com/seedless-labs/rivals/actions/workflows/lean.yml/badge.svg)](https://github.com/seedless-labs/rivals/actions/workflows/lean.yml)
 
-prediction markets on your fpl mini-league. paste a classic league id, get yes/no markets on who tops the gameweek, head-to-heads, captain hauls and the season race.
+**how rivals makes prediction markets on solana better, easier and more useful:** a prediction market can only list what someone is trusted to settle, so only the big questions get markets. rivals settles from public data with no single resolver. two separate reads must agree on the result and its data hash, then a bonded dispute window runs, with a 2-of-3 time-locked backstop, and the rules are proven in lean 4. that opens the long tail, starting with the fpl mini-league: 11m+ players, and no venue will ever list "does rob top our league this week".
 
-**the guarantee:** a market resolves once and never changes, only after two independent fpl reads agree on the answer and the data hash, and only after a dispute window closes. machine-checked in lean 4 on every push.
+**live on solana devnet:** trades, volume and fees on the pm-amm, read straight from the chain: [`traction.devnet.json`](https://rivals.seedlesslabs.xyz/traction.devnet.json) (`npm run traction:devnet`). outside wallets are counted apart from our own market-maker wallets.
 
-**try it free in 60 seconds:** open [rivals.seedlesslabs.xyz](https://rivals.seedlesslabs.xyz), paste any league id, make practice picks. no wallet, no money.
+**try it in 30 seconds:** open [rivals.seedlesslabs.xyz](https://rivals.seedlesslabs.xyz), tap "use a test wallet" (we send 0.01 devnet sol + 100 test usdc, no faucet), buy yes or no, open the trade on solscan.
 
-## why
+| judges ask | rivals |
+| --- | --- |
+| real user + problem | fpl mini-leagues run on side bets in group chats. nobody can price them, nobody trusts one friend to settle them |
+| works end to end | trade on devnet from the site; settlement (propose, dispute, finalize, claim) runs on a mainnet fork |
+| why solana | a $1 bet needs near-zero fees and seconds to land; pm-amm, squads v4 and txline all live here |
+| execution | own resolver program (pinocchio), 21 lean theorems in ci, outside check of the programs underneath |
 
-11m+ people play fpl, and most of them sit in a mini-league with friends. the banter is already there. rivals puts a live price on it: every manager gets a yes price, and it moves as match points land.
+## why the pm-amm
+
+- **vs an order book:** a mini-league market is a few friends. no market maker, so a book sits empty. the pm-amm quotes from the first second.
+- **vs lmsr and constant product:** both lose the most to arbitrage (lvr) when the price sits near 0 or 1, where a "who tops the week" price heads once matches start. the pm-amm keeps lvr uniform at any price ([paradigm, 2024](https://www.paradigm.xyz/2024/11/pm-amm)).
+- **vs parimutuel:** no exit, and odds only exist at the end. we keep its good part: stakes in a pm-amm commitment vault set the launch odds, then the vault launches a pool you can trade in and out of.
+- **time:** liquidity shrinks as `L0·sqrt(T−t)`, like a gameweek where the answer firms up as matches finish.
 
 ## markets
 
@@ -34,7 +44,7 @@ the first design used mainnet programs only. our own resolver program below now 
 
 time-locked multisig, anyone can check the proof.
 
-## our resolver program (new, fork-tested)
+## our resolver program (live on devnet, fork-tested on mainnet state)
 
 `programs/rivals_resolver`, pinocchio, program id `B38V2uabLjisW8Ge4u8ws9g3LPPAx8z12C8rRv6rcu5S`. new bet vaults name its PDA as the pm-amm resolver, so a market settles without trusting one key:
 
@@ -77,6 +87,16 @@ npm i
 npm run fork    # surfpool mainnet fork on :8899
 npm run e2e     # full lifecycle, defaults to RIVALS_NET=fork
 ```
+
+devnet (real chain, test usdc):
+
+```
+npm run list:devnet       # list a league's markets on devnet (bot key, devnet resolver config)
+npm run traction:devnet   # read every pm-amm swap on our markets -> web/public/traction.devnet.json
+RIVALS_NET=devnet npx tsx scripts/trade-devnet.ts <key.json> 0 yes 2   # one trade, same path as the page
+```
+
+`api/drip.ts` sends a new wallet 0.01 devnet sol + 100 test usdc once, so anyone trades from the page with no faucet.
 
 keys live in `~/.rivals`, never in this repo.
 

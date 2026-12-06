@@ -10,7 +10,7 @@ import { yesPrice, type PoolState } from "../src/price.js";
 import { claimPda, decodeClaim, type Claim } from "../src/resolverProgram.js";
 
 export interface Registry {
-  net: "fork" | "mainnet"; league: number; leagueName: string; gw: number; created: number;
+  net: "fork" | "devnet" | "mainnet"; league: number; leagueName: string; gw: number; created: number;
   resolver: { multisig: string; vault: string; program?: string; authority?: string }; // program: set when markets resolve through rivals_resolver
   managers: { entry: number; team: string; player: string; total: number }[];
   markets: { spec: Record<string, unknown> & { kind: string }; name: string; betVault: string; market: string; yesMint: string; noMint: string; proofSig?: string }[];
@@ -23,8 +23,8 @@ const readOnly = {
   signAllTransactions: async <T extends Transaction | VersionedTransaction>(_: T[]): Promise<T[]> => { throw new Error("read only"); },
 };
 
-export const readClient = (conn: Connection) =>
-  PmAmmClient.fromProvider(new AnchorProvider(conn, readOnly, { commitment: "confirmed" }), PM_AMM, USDC);
+export const readClient = (conn: Connection, usdc: PublicKey = USDC) =>
+  PmAmmClient.fromProvider(new AnchorProvider(conn, readOnly, { commitment: "confirmed" }), PM_AMM, usdc);
 
 // The Clock sysvar is what the programs compare deadlines against; getBlockTime lags it on a fork after a warp.
 export async function chainNow(conn: Connection): Promise<number> {
@@ -96,4 +96,4 @@ export async function claims(conn: Connection, betVaults: string[]): Promise<Map
 }
 
 export const explorer = (sigOrAddr: string, net: Registry["net"], kind: "tx" | "address" = "tx") =>
-  `https://explorer.solana.com/${kind}/${sigOrAddr}` + (net === "fork" ? `?cluster=custom&customUrl=${encodeURIComponent("http://127.0.0.1:8899")}` : "");
+  `https://explorer.solana.com/${kind}/${sigOrAddr}` + (net === "fork" ? `?cluster=custom&customUrl=${encodeURIComponent("http://127.0.0.1:8899")}` : net === "devnet" ? "?cluster=devnet" : "");

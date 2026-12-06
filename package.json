@@ -18,6 +18,9 @@
     "list:dry": "RIVALS_DRY=1 RIVALS_RPC=http://127.0.0.1:8999 SEED_USDC=1 tsx scripts/list-league.ts",
     "list:mainnet": "RIVALS_NET=mainnet RIVALS_CONFIRM=yes tsx scripts/list-league.ts",
     "settle:mainnet": "RIVALS_NET=mainnet tsx scripts/settle-bot.ts",
+    "list:devnet": "RIVALS_NET=devnet tsx scripts/list-league.ts",
+    "settle:devnet": "RIVALS_NET=devnet tsx scripts/settle-bot.ts",
+    "traction:devnet": "RIVALS_NET=devnet tsx scripts/traction.ts",
     "fpl:snapshot": "tsx scripts/fpl-snapshot.ts"
   },
   "keywords": [],
