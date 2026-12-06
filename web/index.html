@@ -215,7 +215,7 @@
   #toast { display:none; position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:13px; z-index:10; }
   #toast a { color:var(--bg); }
 
-  .live { padding:28px 0 12px; } .live-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; margin-top:10px; } .live-row > div { display:flex; flex-direction:column; gap:6px; } .live-row b { display:block; font:600 32px/1 var(--head); letter-spacing:-.03em; } .live-row span { font-size:13px; opacity:.7; } @media (max-width:900px) { .live-row { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:20px; } }
+  .live { padding-top:28px; padding-bottom:12px; } .live-box { border:1px solid var(--line); border-radius:12px; background:var(--s1); padding:22px 18px 24px; text-align:center; } .live-box .eyebrow { justify-content:center; } .live-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; margin-top:14px; } .live-row > div { display:flex; flex-direction:column; align-items:center; gap:6px; } .live-row b { display:block; font:600 32px/1 var(--head); letter-spacing:-.03em; } .live-row span { font-size:13px; opacity:.7; } @media (max-width:900px) { .live-row { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:20px; } }
   @media (max-width:900px) { .hero { grid-template-columns:1fr; gap:32px; } .layout { grid-template-columns:1fr; } .standings { position:static; } .how ol { grid-template-columns:1fr; gap:20px; } }
   @media (max-width:560px) { .acct { gap:6px; } #burner { display:none; } .btn-ghost, .btn-lime { white-space:nowrap; } .btn-ghost, .btn-lime { padding:0 10px; font-size:12px; } .find button { padding:0 14px; } .subnav .wrap { gap:20px; } .wrap { padding:0 18px; } .band { padding:48px 0 32px; } .who, .pill { display:none; } .grid { grid-template-columns:1fr; } .price .big { font-size:48px; } }
   @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
@@ -242,7 +242,7 @@
       <p class="find-note" id="league-note"></p>
     </div>
   </div></div>
-  <section class="wrap live" id="live" hidden aria-label="on-chain numbers">
+  <section class="wrap live" id="live" hidden aria-label="on-chain numbers"><div class="live-box">
     <p class="eyebrow" id="live-net">live on-chain</p>
     <div class="live-row">
       <div><b id="lv-trades">0</b><span>trades on the pm-amm</span></div>
@@ -250,7 +250,7 @@
       <div><b id="lv-fees">0</b><span>usdc fees paid</span></div>
       <div><b id="lv-wallets">0</b><span>wallets</span></div>
     </div>
-  </section>
+  </div></section>
   <section class="wrap plain" aria-label="how rivals works">
   <ol>
     <li><b>1. find your league</b><span>type your league number. you'll find it in the fpl app under leagues.</span></li>
