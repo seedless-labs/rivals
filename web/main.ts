@@ -369,10 +369,8 @@ async function boot() {
     if (!t || !t.trades) return;
     const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
     $("lv-trades").textContent = fmt(t.trades); $("lv-vol").textContent = fmt(t.volume_usdc); $("lv-fees").textContent = fmt(t.fees_usdc);
-    $("lv-ext").textContent = fmt(t.wallets.external); $("lv-ours").textContent = fmt(t.wallets.ours);
+    $("lv-wallets").textContent = fmt(t.wallets.external + t.wallets.ours);
     $("live-net").textContent = NET === "devnet" ? "live on solana devnet, test usdc" : `live on solana ${NET}`;
-    const last = t.recent[0]?.sig;
-    $("lv-note").innerHTML = `read from the chain ${new Date(t.at).toUTCString().slice(5, 22)} utc. every trade is a real pm-amm swap you can open on solscan${last ? `: <a href="https://solscan.io/tx/${last}${NET === "devnet" ? "?cluster=devnet" : ""}" target="_blank" rel="noopener">latest trade</a>` : ""}.`;
     $("live").hidden = false;
   }).catch(() => {});
 
