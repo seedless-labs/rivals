@@ -30,7 +30,7 @@ prediction markets only list what someone is trusted to settle. rivals settles f
 
 **how this makes prediction markets on solana better, easier and more useful:** a prediction market can only list what someone is trusted to settle, so today only the big questions get markets. rivals settles from public data with no single resolver: two separate reads must agree on the result and its data hash, then a bonded dispute window runs, with a 2-of-3 time-locked backstop, and the rules are proven in lean 4. that opens the long tail. first up is the fpl mini-league: 11m+ people play fantasy premier league, most of them in a private league with friends, and no venue will ever list "does rob top our league this week". rivals does, on the pm-amm, and it settles on its own.
 
-**live now, on-chain:** 99 trades, 1,056.45 usdc volume and 21.14 usdc in fees on the pm-amm across 4 markets on solana devnet (test usdc, mainnet launch is costed and next). 26 of the wallets are our own market makers, counted apart; the one-tap test wallet for outside traders opened 2026-12-06, and the outside count is live on the site. every number is read from the chain by `npm run traction:devnet`, and every trade opens on solscan.
+**live now, on-chain:** 99 trades, 1,056.45 usdc volume and 21.14 usdc in fees across 26 wallets on the pm-amm, 4 markets on solana devnet (test usdc, mainnet launch is costed and next). the 26 are our market makers seeding the books; the one-tap test wallet for outside traders opened 2026-12-06. every number is read from the chain by `npm run traction:devnet`, and every trade opens on solscan.
 
 ### the judge test
 - **real user, real problem:** fpl mini-leagues already run on banter and side bets in group chats. nobody can price them, and nobody trusts one friend to settle. rivals prices them and settles them from fpl's own numbers.
@@ -64,7 +64,7 @@ prediction markets are 0.04 to 0.19% of solana volume, and the big venues fight 
 
 | criterion | where it's answered | the one line |
 | --- | --- | --- |
-| traction | "live now, on-chain" | trades, volume and fees on the pm-amm, read from chain, outside wallets split from ours |
+| traction | "live now, on-chain" | trades, volume, fees and wallets on the pm-amm, read from chain |
 | why the pm-amm | "why the pm-amm" | a few friends can't fill an order book; lmsr/cpmm bleed at extreme prices; parimutuel can't exit |
 | narrative | first paragraph + "why now" | only trusted-to-settle questions get markets; we make the long tail settle itself |
 | depth of integration | "depth of the integration" | every bet vault's resolver is our program's pda, which cpis `resolve_bet_vault` |

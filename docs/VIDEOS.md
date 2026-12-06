@@ -8,7 +8,7 @@ both videos open with the same 15-second card, so a judge has the answer before 
 | --- | --- |
 | 0:00 | prediction markets only list what someone is trusted to settle. so only the big questions get one. |
 | 0:05 | rivals settles from public data. no single resolver: two reads must agree, a bonded dispute window, rules proven in lean. |
-| 0:10 | live on the pm-amm, solana devnet: the trades, volume and fees from `traction.devnet.json`, outside wallets counted apart from ours |
+| 0:10 | live on the pm-amm, solana devnet: the trades, volume, fees and wallets from `traction.devnet.json` |
 
 ## demo video (`web/public/demo.mp4`)
 
