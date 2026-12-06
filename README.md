@@ -4,7 +4,7 @@
 
 **how rivals makes prediction markets on solana better, easier and more useful:** a prediction market can only list what someone is trusted to settle, so only the big questions get markets. rivals settles from public data with no single resolver. two separate reads must agree on the result and its data hash, then a bonded dispute window runs, with a 2-of-3 time-locked backstop, and the rules are proven in lean 4. that opens the long tail, starting with the fpl mini-league: 11m+ players, and no venue will ever list "does rob top our league this week".
 
-**live on solana devnet:** trades, volume and fees on the pm-amm, read straight from the chain: [`traction.devnet.json`](https://rivals.seedlesslabs.xyz/traction.devnet.json) (`npm run traction:devnet`). outside wallets are counted apart from our own market-maker wallets.
+**live on solana devnet:** trades, volume and fees on the pm-amm, read straight from the chain: [`traction.devnet.json`](https://rivals.seedlesslabs.xyz/traction.devnet.json) (`npm run traction:devnet`). 26 wallets so far, our market makers seeding the 4 markets.
 
 **try it in 30 seconds:** open [rivals.seedlesslabs.xyz](https://rivals.seedlesslabs.xyz), tap "use a test wallet" (we send 0.01 devnet sol + 100 test usdc, no faucet), buy yes or no, open the trade on solscan.
 
